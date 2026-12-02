@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#24406b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ספרי קודש">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} img{max-width:100%}</style>
+</head>
+<body>
+<title>אוצר ספרי הקודש</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Noto+Rashi+Hebrew:wght@500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* Layout: one reading column; a tekhelet search band on top, results below, reader opens as a side sheet. */
+:root {
+  --bg: #f1f2ef;
+  --surface: #ffffff;
+  --ink: #1c2128;
+  --muted: #5d6570;
+  --line: #d8dbd6;
+  --accent: #2a4b7c;
+  --accent-ink: #ffffff;
+  --mark: #f3dd8b;
+  --mark-ink: #1c2128;
+  --band: #24406b;
+  --band-ink: #eef2f8;
+  --f-display: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --f-text: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --f-ui: "Assistant", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+  --f-rashi: "Noto Rashi Hebrew", "Frank Ruhl Libre", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #1a2029; --ink: #e5e8ec; --muted: #9aa3ae; --line: #2c3440;
+    --accent: #93b4e8; --accent-ink: #0f1620; --mark: #6c5a1c; --mark-ink: #fff6d6;
+    --band: #15243c; --band-ink: #e5ecf7; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #1a2029; --ink: #e5e8ec; --muted: #9aa3ae; --line: #2c3440;
+  --accent: #93b4e8; --accent-ink: #0f1620; --mark: #6c5a1c; --mark-ink: #fff6d6;
+  --band: #15243c; --band-ink: #e5ecf7; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { direction: rtl; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 16px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--band); }
+.wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.band { background: var(--band); color: var(--band-ink); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+.band .wrap { padding-block: 28px 22px; display: grid; gap: 16px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: clamp(28px, 5vw, 40px); letter-spacing: 0; text-wrap: balance; }
+.brand .stat { font-size: 14px; opacity: .8; font-variant-numeric: tabular-nums; }
+.tabs { display: flex; gap: 4px; }
+.tab { background: transparent; border: 1px solid transparent; color: var(--band-ink); padding: 4px 12px; border-radius: 999px; cursor: pointer; opacity: .75; }
+.tab[aria-selected="true"] { border-color: color-mix(in srgb, var(--band-ink) 45%, transparent); opacity: 1; }
+
+.searchbox { display: flex; gap: 8px; }
+.searchbox input { flex: 1; min-width: 0; font-family: var(--f-text); font-size: 22px; padding: 12px 16px; border-radius: 10px; border: 0; background: var(--surface); color: var(--ink); }
+.searchbox button { border: 0; border-radius: 10px; padding: 0 20px; background: var(--mark); color: var(--mark-ink); font-weight: 700; cursor: pointer; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; }
+.opts label { display: inline-flex; gap: 6px; align-items: center; }
+.opts select { background: var(--surface); color: var(--ink); border: 0; border-radius: 6px; padding: 3px 6px; max-width: 220px; }
+.hint { font-size: 13px; opacity: .75; }
+.hint code { font-family: var(--f-ui); background: color-mix(in srgb, var(--band-ink) 14%, transparent); padding: 0 5px; border-radius: 4px; }
+
+main .wrap { padding-block: 20px 60px; display: grid; gap: 16px; }
+.notice { border: 1px dashed var(--line); background: var(--surface); border-radius: 10px; padding: 12px 16px; font-size: 15px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.danger { color: #b3261e; }
+:root[data-theme="dark"] .btn.danger { color: #f2a19a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { color: #f2a19a; } }
+
+.summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: 14px; }
+.chip b { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; margin-inline-start: 4px; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip[aria-pressed="true"] b { color: inherit; }
+
+.books-found { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.books-found .label { font-size: 13px; color: var(--muted); }
+
+.results { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.res { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; cursor: pointer; display: grid; gap: 6px; min-width: 0; }
+.res:hover { border-color: var(--accent); }
+.res .src { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.res .book { font-family: var(--f-display); font-weight: 700; font-size: 18px; color: var(--ink); }
+.res .loc { font-variant-numeric: tabular-nums; }
+.res .cat { font-size: 12px; letter-spacing: .02em; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.dh { font-family: var(--f-rashi); font-weight: 700; font-size: 15px; color: var(--accent); }
+.dh::before { content: "ד״ה "; font-family: var(--f-ui); font-weight: 600; font-size: 12px; color: var(--muted); }
+.res .txt { font-family: var(--f-text); font-size: 18px; line-height: 1.75; overflow-wrap: anywhere; }
+mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
+.more { justify-self: center; }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 16px; }
+
+/* library */
+.lib-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 24px; text-align: center; background: var(--surface); display: grid; gap: 12px; justify-items: center; }
+.drop.over { border-color: var(--accent); }
+.drop h2 { margin: 0; font-family: var(--f-display); font-size: 22px; }
+.drop p { margin: 0; color: var(--muted); max-width: 60ch; }
+.drop .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.progress { display: grid; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.progress .now { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.cat-group h3 { margin: 12px 0 6px; font-family: var(--f-display); font-size: 19px; }
+.book-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.book-list li { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); min-width: 0; }
+.book-list li:first-child { border-top: 0; }
+.book-list .nm { flex: 1; min-width: 0; font-family: var(--f-display); font-size: 17px; cursor: pointer; overflow-wrap: anywhere; }
+.book-list .meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
+.x:hover { color: var(--ink); background: var(--bg); }
+.steps { margin: 0; padding-inline-start: 22px; color: var(--muted); font-size: 15px; display: grid; gap: 4px; text-align: start; }
+
+/* reader */
+.sheet-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; }
+.sheet { position: fixed; top: 0; bottom: 0; left: 0; width: min(720px, 100%); background: var(--bg); z-index: 21; display: grid; grid-template-rows: auto 1fr; box-shadow: 0 0 40px rgb(0 0 0 / .25); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); }
+.sheet header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 18px; display: flex; gap: 10px; align-items: flex-start; }
+.sheet header .t { flex: 1; min-width: 0; }
+.sheet header h2 { margin: 0; font-family: var(--f-display); font-size: 22px; }
+.sheet header .sub { font-size: 14px; color: var(--muted); }
+.sheet .body { overflow-y: auto; padding: 16px 22px 40px; display: grid; gap: 10px; align-content: start; }
+.sheet .p { font-family: var(--f-text); font-size: 19px; line-height: 1.85; margin: 0; overflow-wrap: anywhere; padding: 4px 10px; border-radius: 6px; }
+.sheet .p.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); }
+.sheet .locline { font-family: var(--f-ui); font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 8px; letter-spacing: .02em; }
+.sheet .nav { display: flex; justify-content: center; }
+@media (max-width: 560px) {
+  .searchbox input { font-size: 19px; }
+  .res .txt { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="band">
+  <div class="wrap">
+    <div class="brand">
+      <h1>אוצר ספרי הקודש</h1>
+      <div class="tabs" role="tablist">
+        <button class="tab" id="tab-search" role="tab" aria-selected="true">חיפוש</button>
+        <button class="tab" id="tab-lib" role="tab" aria-selected="false">הספרייה <span id="stat" class="stat"></span></button>
+      </div>
+    </div>
+    <form class="searchbox" id="form" role="search">
+      <input id="q" type="search" autocomplete="off" placeholder="הקלד מילים, אותיות או &quot;ביטוי מדויק&quot;" aria-label="חיפוש">
+      <button type="submit">חפש</button>
+    </form>
+    <div class="opts">
+      <label>חפש ב:
+        <select id="scope"><option value="all">כל הטקסט</option><option value="dh">דיבור המתחיל בלבד</option></select>
+      </label>
+      <label><input type="checkbox" id="whole"> מילה שלמה בלבד</label>
+      <label>תחום: <select id="cat"><option value="">הכל</option></select></label>
+      <label>ספר: <select id="book"><option value="">כל הספרים</option></select></label>
+    </div>
+    <div class="hint">ניקוד, טעמים, גרשיים ואותיות סופיות לא משנים. <code>"שמע ישראל"</code> לביטוי מדויק, <code>-מילה</code> כדי להוציא מילה.</div>
+  </div>
+</div>
+
+<main>
+  <div class="wrap" id="view-search">
+    <div class="notice" id="demo-note" hidden>
+      <span>אלה קטעי דוגמה בלבד. טען את הספרים שלך מהדרייב כדי לחפש בהם.</span>
+      <button class="btn primary" id="go-lib">טען ספרים</button>
+    </div>
+    <div class="books-found" id="books-found" hidden></div>
+    <div class="summary" id="summary"></div>
+    <ol class="results" id="results"></ol>
+    <button class="btn more" id="more" hidden>הצג עוד תוצאות</button>
+  </div>
+
+  <div class="wrap" id="view-lib" hidden>
+    <div class="drop" id="drop">
+      <h2>הוספת ספרים</h2>
+      <p>בחר את התיקייה "ספרי קודש" (אחרי הורדה מהדרייב) או גרור אותה לכאן. נתמכים קבצי Word (‎.docx), PDF, טקסט וקבצי ZIP שהדרייב מוריד.</p>
+      <div class="row">
+        <label class="btn primary" for="pick-dir">בחר תיקייה</label>
+        <input type="file" id="pick-dir" webkitdirectory directory multiple hidden>
+        <label class="btn" for="pick-files">בחר קבצים או ZIP</label>
+        <input type="file" id="pick-files" multiple accept=".docx,.pdf,.txt,.zip" hidden>
+      </div>
+      <label class="hint" style="opacity:1;color:var(--muted)"><input type="checkbox" id="skip-dup" checked> כשיש לספר גם Word וגם PDF, טען רק את ה-Word (מדויק יותר)</label>
+      <ol class="steps">
+        <li>בדרייב: לחיצה ימנית על התיקייה "ספרי קודש" ← הורדה.</li>
+        <li>חלץ את קובץ ה-ZIP במחשב (או בחר את ה-ZIP עצמו כאן).</li>
+        <li>בחר את התיקייה. הספרים נשמרים בדפדפן הזה, ואין צורך לטעון שוב.</li>
+      </ol>
+    </div>
+    <div class="progress" id="progress" hidden>
+      <strong id="prog-title">טוען ספרים…</strong>
+      <div class="bar"><i id="prog-bar"></i></div>
+      <div class="now" id="prog-now"></div>
+    </div>
+    <div class="lib-head">
+      <strong id="lib-count"></strong>
+      <span style="flex:1"></span>
+      <button class="btn danger" id="clear-all" hidden>מחק את כל הספרייה</button>
+      <button class="btn danger" id="clear-confirm" hidden>כן, למחוק הכל</button>
+    </div>
+    <div id="lib-list"></div>
+  </div>
+</main>
+
+<div class="sheet-bg" id="sheet-bg" hidden></div>
+<aside class="sheet" id="sheet" hidden aria-label="קריאה בספר">
+  <header>
+    <div class="t"><h2 id="r-title"></h2><div class="sub" id="r-sub"></div></div>
+    <button class="x" id="r-close" aria-label="סגור">✕</button>
+  </header>
+  <div class="body" id="r-body"></div>
+</aside>
+
+<script>
+"use strict";
+/* ---------- Hebrew normalization ---------- */
+const FIN = { "ך":"כ","ם":"מ","ן":"נ","ף":"פ","ץ":"צ" };
+const CLS = { "כ":"[כך]","מ":"[מם]","נ":"[נן]","פ":"[פף]","צ":"[צץ]" };
+function norm(s) {
+  return " " + String(s)
+    .replace(/[־׀׃\-–—_\/]/g, " ")
+    .replace(/[֑-ׇ"'`״׳‎‏‪-‮]/g, "")
+    .replace(/[ךםןףץ]/g, c => FIN[c])
+    .toLowerCase()
+    .replace(/[^א-תa-z0-9]+/g, " ")
+    .trim() + " ";
+}
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const FILL = "[\\u0591-\\u05C7\"'`״׳]*";
+function termSrc(t, whole) {
+  const body = [...t].map(c => c === " " ? "[^\\u05D0-\\u05EAA-Za-z0-9]+" : (CLS[c] || escRe(c))).join(FILL);
+  if (!whole) return body;
+  return "(?<![\\u05D0-\\u05EAA-Za-z0-9][\\u0591-\\u05C7\"'`״׳]*)" + body + "(?!" + FILL + "[\\u05D0-\\u05EAA-Za-z0-9])";
+}
+
+/* ---------- state ---------- */
+const S = { books: [], demo: true, results: [], shown: 0, filterBook: "", q: null };
+const $ = id => document.getElementById(id);
+
+/* ---------- storage (IndexedDB, optional) ---------- */
+let dbp = null;
+function idb() {
+  if (dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open("sifrei-kodesh", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("books", { keyPath: "id" });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  });
+  return dbp;
+}
+async function idbTx(mode, fn) {
+  try {
+    const db = await idb();
+    return await new Promise((res, rej) => {
+      const tx = db.transaction("books", mode); const st = tx.objectStore("books");
+      let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  } catch (e) { console.warn("storage", e); return undefined; }
+}
+const idbPut = b => idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, src: b.src, locs: b.locs, paras: b.paras }));
+const idbAll = () => idbTx("readonly", st => st.getAll());
+const idbDel = id => idbTx("readwrite", st => st.delete(id));
+const idbClear = () => idbTx("readwrite", st => st.clear());
+
+function prepare(b) {
+  b.n = b.paras.map(p => norm(p[0]));
+  b.dn = b.paras.map(p => p[2] ? norm(p[2]) : null);
+  b.nn = norm(b.name);
+  return b;
+}
+
+/* ---------- headings & locations ---------- */
+const HEAD_WORDS = [
+  [1, ["ספר", "חלק", "מסכת", "כרך"]],
+  [2, ["שער", "פרשת", "פרשה", "הלכות", "מדור", "שיחות"]],
+  [3, ["פרק", "סימן", "דף", "תורה", "מאמר", "דרוש", "שיחה", "מזמור", "ענין", "עניין"]],
+  [4, ["הלכה", "אות", "סעיף", "משנה", "עמוד", "ענף", "פסוק", "ס\"ק", "סק"]]
+];
+function patternLevel(t) {
+  const s = t.trim();
+  if (!s || s.length > 45 || s.split(/\s+/).length > 7) return 0;
+  for (const [lvl, words] of HEAD_WORDS)
+    for (const w of words) if (s === w || s.startsWith(w + " ")) return lvl;
+  return 0;
+}
+class LocTracker {
+  constructor() { this.stack = []; this.locs = []; this.cur = -1; this.key = null; }
+  set(level, text) {
+    this.stack[level] = text.trim().replace(/[.:]+$/, "");
+    this.stack.length = level + 1;
+    this.key = null;
+  }
+  idx() {
+    const k = this.stack.filter(Boolean).join(" › ");
+    if (k !== this.key) { this.key = k; this.locs.push(k); this.cur = this.locs.length - 1; }
+    return this.cur;
+  }
+}
+function dashDH(t) {
+  const m = /^(.{2,90}?)\s+[-–—]\s+/.exec(t);
+  return m && m[1].split(/\s+/).length <= 12 ? m[1] : null;
+}
+
+/* ---------- parsers ---------- */
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+async function parseDocx(buf, name) {
+  const zip = await JSZip.loadAsync(buf);
+  const docF = zip.file("word/document.xml");
+  if (!docF) throw new Error("לא נמצא תוכן בקובץ");
+  const xml = new DOMParser().parseFromString(await docF.async("string"), "application/xml");
+  const styleLvl = {};
+  const stF = zip.file("word/styles.xml");
+  if (stF) {
+    const sx = new DOMParser().parseFromString(await stF.async("string"), "application/xml");
+    for (const st of sx.getElementsByTagName("w:style")) {
+      const id = st.getAttribute("w:styleId");
+      const nm = (st.getElementsByTagName("w:name")[0]?.getAttribute("w:val") || "").toLowerCase();
+      const ol = st.getElementsByTagName("w:outlineLvl")[0];
+      let lvl = 0;
+      const m = /(?:heading|כותרת)\s*(\d)/.exec(nm);
+      if (m) lvl = +m[1]; else if (ol) lvl = +ol.getAttribute("w:val") + 1; else if (nm === "title") lvl = 1;
+      if (lvl > 0 && lvl < 9) styleLvl[id] = lvl;
+    }
+  }
+  const lt = new LocTracker(); const paras = [];
+  const ps = Array.from(xml.getElementsByTagName("w:p"));
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    let text = "", boldPrefix = "", inBold = true;
+    for (const r of Array.from(p.getElementsByTagName("w:r"))) {
+      let rt = "";
+      for (const c of Array.from(r.childNodes)) {
+        const tn = c.nodeName;
+        if (tn === "w:t") rt += c.textContent;
+        else if (tn === "w:tab" || tn === "w:br" || tn === "w:cr") rt += " ";
+        else if (tn === "w:noBreakHyphen") rt += "-";
+      }
+      if (!rt) continue;
+      if (inBold) {
+        const rPr = r.getElementsByTagName("w:rPr")[0];
+        const bold = rPr && Array.from(rPr.childNodes).some(e => (e.nodeName === "w:b" || e.nodeName === "w:bCs") && !/^(0|false)$/.test(e.getAttribute("w:val") || ""));
+        if (bold) boldPrefix += rt; else if (rt.trim()) inBold = false; else boldPrefix += rt;
+      }
+      text += rt;
+    }
+    text = text.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const sid = p.getElementsByTagName("w:pStyle")[0]?.getAttribute("w:val");
+    const pol = p.getElementsByTagName("w:outlineLvl")[0];
+    let lvl = (sid && styleLvl[sid]) || (pol ? +pol.getAttribute("w:val") + 1 : 0);
+    if (!lvl || lvl > 8) lvl = patternLevel(text);
+    if (lvl) {
+      const loc = lt.idx();
+      lt.set(lvl, text);
+      paras.push([text, loc, null, 1]);
+      continue;
+    }
+    let dh = null;
+    const bp = boldPrefix.trim();
+    if (bp.length >= 2 && bp.length <= 150 && bp.length < text.length - 3) dh = bp.replace(/[\s.:,\-–—]+$/, "");
+    else dh = dashDH(text);
+    paras.push([text, lt.idx(), dh]);
+    if (i % 400 === 0) await tick();
+  }
+  return { locs: lt.locs, paras };
+}
+
+function parseLines(lines) {
+  const lt = new LocTracker(); const paras = [];
+  for (const raw of lines) {
+    const text = raw.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const lvl = patternLevel(text);
+    if (lvl) { const loc = lt.idx(); lt.set(lvl, text); paras.push([text, loc, null, 1]); continue; }
+    paras.push([text, lt.idx(), dashDH(text)]);
+  }
+  return { locs: lt.locs, paras };
+}
+async function parseTxt(buf) {
+  let s = new TextDecoder("utf-8").decode(buf);
+  if ((s.match(/\uFFFD/g) || []).length > 20) { try { s = new TextDecoder("windows-1255").decode(buf); } catch (e) {} }
+  return parseLines(s.split(/\r?\n/));
+}
+
+const loaded = {};
+function loadScript(src) {
+  return loaded[src] || (loaded[src] = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("טעינת רכיב ה-PDF נכשלה")); document.head.appendChild(s);
+  }));
+}
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+async function parsePdf(buf) {
+  await loadScript(PDFJS + "pdf.min.js");
+  await loadScript(PDFJS + "pdf.worker.min.js"); // runs in page; frames block remote workers
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true }).promise;
+  const locs = []; const paras = [];
+  for (let pg = 1; pg <= pdf.numPages; pg++) {
+    const page = await pdf.getPage(pg);
+    const tc = await page.getTextContent();
+    const lines = []; let line = "";
+    for (const it of tc.items) { line += it.str; if (it.hasEOL) { lines.push(line); line = ""; } else if (it.str && !/\s$/.test(it.str)) line += ""; }
+    if (line) lines.push(line);
+    locs.push("עמוד " + pg); const li = locs.length - 1;
+    let chunk = "";
+    for (const l of lines) {
+      const t = l.replace(/\s+/g, " ").trim(); if (!t) continue;
+      chunk += (chunk ? " " : "") + t;
+      if (chunk.length > 350 && /[.:׃]$/.test(t)) { paras.push([chunk, li, dashDH(chunk)]); chunk = ""; }
+    }
+    if (chunk) paras.push([chunk, li, dashDH(chunk)]);
+    page.cleanup();
+    if (pg % 5 === 0) await tick();
+  }
+  await pdf.destroy();
+  return { locs, paras };
+}
+
+/* ---------- import ---------- */
+function bookInfo(path) {
+  const parts = path.split("/").filter(Boolean);
+  const file = parts.pop();
+  const name = file.replace(/\.(docx|pdf|txt)$/i, "").replace(/_/g, " ").trim();
+  const dirs = parts.map(d => d.replace(/\s+(word|pdf|txt)$/i, "").trim());
+  // the first folder is the root that was picked ("ספרי קודש"); the next one is the subject
+  let cat = dirs.length >= 2 ? dirs[1] : (dirs[0] || "כללי");
+  return { name, cat };
+}
+function extOf(n) { const m = /\.([a-z0-9]+)$/i.exec(n); return m ? m[1].toLowerCase() : ""; }
+
+async function collectFromDrop(items) {
+  const out = [];
+  async function walk(entry, path) {
+    if (entry.isFile) {
+      const f = await new Promise((res, rej) => entry.file(res, rej));
+      out.push({ path: path + f.name, get: () => f.arrayBuffer() });
+    } else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      let batch;
+      do {
+        batch = await new Promise((res, rej) => rd.readEntries(res, rej));
+        for (const e of batch) await walk(e, path + entry.name + "/");
+      } while (batch.length);
+    }
+  }
+  for (const it of items) { const e = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (e) await walk(e, ""); }
+  return out;
+}
+
+async function expandZips(list) {
+  const out = [];
+  for (const it of list) {
+    if (extOf(it.path) !== "zip") { out.push(it); continue; }
+    setProgress("פותח " + it.path, 0);
+    const z = await JSZip.loadAsync(await it.get());
+    const base = it.path.replace(/\.zip$/i, "").replace(/-\d{8}T.*$/, "");
+    z.forEach((rel, f) => { if (!f.dir) out.push({ path: (rel.includes("/") ? "" : base + "/") + rel, get: () => f.async("arraybuffer") }); });
+  }
+  return out;
+}
+
+let importing = false;
+async function importItems(list) {
+  if (importing) return; importing = true;
+  $("progress").hidden = false; $("prog-title").textContent = "טוען ספרים…";
+  try {
+    list = await expandZips(list);
+    let files = list.filter(f => ["docx", "pdf", "txt"].includes(extOf(f.path)));
+    const skippedOther = list.length - files.length;
+    if ($("skip-dup").checked) {
+      const words = new Set(files.filter(f => extOf(f.path) === "docx").map(f => bookInfo(f.path).name));
+      files = files.filter(f => !(extOf(f.path) === "pdf" && words.has(bookInfo(f.path).name)));
+    }
+    if (S.demo) { S.books = []; S.demo = false; }
+    let ok = 0, fail = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i]; const info = bookInfo(f.path); const ext = extOf(f.path);
+      setProgress(`${i + 1} / ${files.length} · ${info.name}`, i / files.length);
+      try {
+        const buf = await f.get();
+        const r = ext === "docx" ? await parseDocx(buf) : ext === "pdf" ? await parsePdf(buf) : await parseTxt(buf);
+        if (!r.paras.length) throw new Error("לא נמצא טקסט (ייתכן שזה PDF סרוק)");
+        const id = info.cat + "/" + info.name + "." + ext;
+        const book = prepare({ id, name: info.name, cat: info.cat, src: ext, locs: r.locs, paras: r.paras });
+        S.books = S.books.filter(b => b.id !== id); S.books.push(book);
+        await idbPut(book); ok++;
+      } catch (e) { console.warn(f.path, e); fail.push(info.name + ": " + (e.message || e)); }
+      await tick();
+    }
+    setProgress("", 1);
+    $("prog-title").textContent = `נטענו ${ok} ספרים` + (fail.length ? `, ${fail.length} נכשלו` : "") + (skippedOther ? `, ${skippedOther} קבצים אחרים דולגו` : "");
+    $("prog-now").textContent = fail.slice(0, 8).join(" · ");
+  } catch (e) {
+    $("prog-title").textContent = "הטעינה נכשלה"; $("prog-now").textContent = e.message || String(e);
+  }
+  importing = false;
+  refreshAll();
+}
+function setProgress(txt, frac) { $("prog-now").textContent = txt; $("prog-bar").style.width = Math.round(frac * 100) + "%"; }
+
+/* ---------- search ---------- */
+function parseQuery(q) {
+  const terms = [];
+  q = q.replace(/(^|\s)(-?)"([^"]+)"(?=\s|$)/g, (m, sp, neg, ph) => { terms.push({ neg: !!neg, raw: ph, phrase: true }); return " "; });
+  for (const w of q.split(/\s+/)) {
+    if (!w) continue;
+    const neg = w.startsWith("-") && w.length > 1;
+    terms.push({ neg, raw: neg ? w.slice(1) : w });
+  }
+  for (const t of terms) t.n = norm(t.raw).trim();
+  return terms.filter(t => t.n);
+}
+function runSearch() {
+  const raw = $("q").value.trim();
+  const whole = $("whole").checked, scope = $("scope").value, cat = $("cat").value, bookSel = $("book").value;
+  const terms = parseQuery(raw);
+  const pos = terms.filter(t => !t.neg), neg = terms.filter(t => t.neg);
+  S.results = []; S.shown = 0; S.filterBook = "";
+  if (!pos.length || pos.every(t => t.n.length < 2 && pos.length === 1)) { S.q = null; renderResults(); return; }
+  const keys = t => whole ? " " + t.n + " " : t.n;
+  const pk = pos.map(keys), nk = neg.map(keys);
+  const t0 = performance.now();
+  const hits = [];
+  for (const b of S.books) {
+    if (cat && b.cat !== cat) continue;
+    if (bookSel && b.id !== bookSel) continue;
+    const arr = scope === "dh" ? b.dn : b.n;
+    for (let i = 0; i < arr.length; i++) {
+      const s = arr[i]; if (!s) continue;
+      let ok = true;
+      for (const k of pk) if (s.indexOf(k) < 0) { ok = false; break; }
+      if (!ok) continue;
+      for (const k of nk) if (s.indexOf(k) >= 0) { ok = false; break; }
+      if (ok) hits.push([b, i]);
+    }
+  }
+  const bookHits = S.books.filter(b => pk.every(k => b.nn.indexOf(k) >= 0));
+  S.q = { pos, whole, ms: performance.now() - t0, bookHits, re: new RegExp(pos.map(t => termSrc(t.n, whole)).join("|"), "gi") };
+  S.results = hits;
+  renderResults();
+}
+
+function highlightInto(el, text, re) {
+  re.lastIndex = 0; let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (!m[0]) { re.lastIndex++; continue; }
+    if (m.index > last) el.append(text.slice(last, m.index));
+    const mk = document.createElement("mark"); mk.textContent = m[0]; el.append(mk);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) el.append(text.slice(last));
+}
+function snippet(text, re, len = 260) {
+  if (text.length <= len) return text;
+  re.lastIndex = 0; const m = re.exec(text); const at = m ? m.index : 0;
+  let s = Math.max(0, at - 90); if (s > 0) { const sp = text.indexOf(" ", s); if (sp > 0 && sp < at) s = sp + 1; }
+  let e = Math.min(text.length, s + len); const sp2 = text.lastIndexOf(" ", e); if (e < text.length && sp2 > at) e = sp2;
+  return (s > 0 ? "… " : "") + text.slice(s, e) + (e < text.length ? " …" : "");
+}
+function locOf(b, i) { const l = b.locs[b.paras[i][1]]; return l || (b.src === "pdf" ? "" : "פסקה " + (i + 1)); }
+
+function renderResults() {
+  const ol = $("results"); ol.textContent = ""; $("summary").textContent = ""; $("more").hidden = true;
+  const bf = $("books-found"); bf.textContent = ""; bf.hidden = true;
+  $("demo-note").hidden = !S.demo;
+  if (!S.q) {
+    if (S.books.length) ol.innerHTML = '<li class="empty">הקלד לפחות שתי אותיות כדי לחפש.</li>';
+    else ol.innerHTML = '<li class="empty">הספרייה ריקה. עבור ל"הספרייה" וטען את ספרי הקודש שלך.</li>';
+    return;
+  }
+  if (S.q.bookHits.length) {
+    bf.hidden = false;
+    const lb = document.createElement("span"); lb.className = "label"; lb.textContent = "ספרים בשם הזה:"; bf.append(lb);
+    for (const b of S.q.bookHits.slice(0, 12)) {
+      const c = document.createElement("button"); c.className = "chip"; c.textContent = b.name; c.onclick = () => openReader(b, 0, false); bf.append(c);
+    }
+  }
+  const list = S.filterBook ? S.results.filter(([b]) => b.id === S.filterBook) : S.results;
+  const sum = $("summary");
+  const n = document.createElement("span");
+  n.textContent = S.results.length ? `${S.results.length.toLocaleString("he")} תוצאות (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים או בטל \"מילה שלמה\".";
+  sum.append(n);
+  const counts = new Map();
+  for (const [b] of S.results) counts.set(b, (counts.get(b) || 0) + 1);
+  if (counts.size > 1) {
+    [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([b, c]) => {
+      const ch = document.createElement("button"); ch.className = "chip"; ch.setAttribute("aria-pressed", S.filterBook === b.id);
+      ch.append(b.name); const bb = document.createElement("b"); bb.textContent = c.toLocaleString("he"); ch.append(bb);
+      ch.onclick = () => { S.filterBook = S.filterBook === b.id ? "" : b.id; S.shown = 0; renderResults(); };
+      sum.append(ch);
+    });
+  }
+  S.list = list; S.shown = 0; appendResults();
+}
+function appendResults() {
+  const ol = $("results"); const re = S.q.re;
+  const end = Math.min(S.list.length, S.shown + 50);
+  for (let k = S.shown; k < end; k++) {
+    const [b, i] = S.list[k]; const p = b.paras[i];
+    const li = document.createElement("li"); li.className = "res"; li.tabIndex = 0;
+    const src = document.createElement("div"); src.className = "src";
+    const bk = document.createElement("span"); bk.className = "book"; bk.textContent = b.name;
+    const lc = document.createElement("span"); lc.className = "loc"; lc.textContent = locOf(b, i);
+    const ct = document.createElement("span"); ct.className = "cat"; ct.textContent = b.cat;
+    src.append(bk, lc, ct); li.append(src);
+    if (p[2]) { const d = document.createElement("div"); d.className = "dh"; highlightInto(d, p[2], re); li.append(d); }
+    const tx = document.createElement("div"); tx.className = "txt"; highlightInto(tx, snippet(p[0], re), re); li.append(tx);
+    li.onclick = () => openReader(b, i, true);
+    li.onkeydown = e => { if (e.key === "Enter") openReader(b, i, true); };
+    ol.append(li);
+  }
+  S.shown = end;
+  $("more").hidden = S.shown >= S.list.length;
+}
+
+/* ---------- reader ---------- */
+const R = { b: null, from: 0, to: 0, hit: -1 };
+function openReader(b, i, isHit) {
+  R.b = b; R.hit = isHit ? i : -1; R.from = Math.max(0, i - 12); R.to = Math.min(b.paras.length, i + 40);
+  $("r-title").textContent = b.name;
+  $("r-sub").textContent = b.cat + (isHit && locOf(b, i) ? " · " + locOf(b, i) : "") + " · " + b.paras.length.toLocaleString("he") + " פסקאות";
+  $("sheet").hidden = false; $("sheet-bg").hidden = false;
+  renderReader(true);
+  $("r-close").focus();
+}
+function renderReader(scroll) {
+  const body = $("r-body"); body.textContent = ""; const b = R.b; const re = S.q && S.q.re;
+  if (R.from > 0) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "הצג קודם"; bt.onclick = () => { R.from = Math.max(0, R.from - 40); renderReader(false); }; nv.append(bt); body.append(nv); }
+  let lastLoc = null, hitEl = null;
+  for (let i = R.from; i < R.to; i++) {
+    const p = b.paras[i]; const loc = b.locs[p[1]] || "";
+    if (p[3]) { const h = document.createElement("div"); h.className = "locline"; h.textContent = p[0]; body.append(h); lastLoc = null; continue; }
+    if (loc !== lastLoc && loc && (i === R.from || b.src === "pdf")) { const h = document.createElement("div"); h.className = "locline"; h.textContent = loc; body.append(h); }
+    lastLoc = loc;
+    const el = document.createElement("p"); el.className = "p" + (i === R.hit ? " hit" : "");
+    if (re) highlightInto(el, p[0], re); else el.textContent = p[0];
+    body.append(el); if (i === R.hit) hitEl = el;
+  }
+  if (R.to < b.paras.length) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "המשך לקרוא"; bt.onclick = () => { R.to = Math.min(b.paras.length, R.to + 60); renderReader(false); }; nv.append(bt); body.append(nv); }
+  if (scroll) { if (hitEl) hitEl.scrollIntoView({ block: "center" }); else body.scrollTop = 0; }
+}
+function closeReader() { $("sheet").hidden = true; $("sheet-bg").hidden = true; }
+$("r-close").onclick = closeReader; $("sheet-bg").onclick = closeReader;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeReader(); });
+
+/* ---------- library view ---------- */
+function refreshAll() {
+  const real = S.demo ? 0 : S.books.length;
+  const paras = S.books.reduce((a, b) => a + b.paras.length, 0);
+  $("stat").textContent = real ? `(${real.toLocaleString("he")})` : "";
+  const cats = [...new Set(S.books.map(b => b.cat))].sort((a, b) => a.localeCompare(b, "he"));
+  const cs = $("cat"), keepC = cs.value; cs.length = 1;
+  for (const c of cats) cs.add(new Option(c, c)); cs.value = cats.includes(keepC) ? keepC : "";
+  fillBookSelect();
+  $("lib-count").textContent = real ? `${real.toLocaleString("he")} ספרים · ${paras.toLocaleString("he")} פסקאות` : "עדיין לא נטענו ספרים";
+  $("clear-all").hidden = !real; $("clear-confirm").hidden = true;
+  const ll = $("lib-list"); ll.textContent = "";
+  if (real) for (const c of cats) {
+    const g = document.createElement("div"); g.className = "cat-group";
+    const h = document.createElement("h3"); h.textContent = c; g.append(h);
+    const ul = document.createElement("ul"); ul.className = "book-list";
+    for (const b of S.books.filter(b => b.cat === c).sort((a, b) => a.name.localeCompare(b.name, "he"))) {
+      const li = document.createElement("li");
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.name; nm.onclick = () => openReader(b, 0, false);
+      const mt = document.createElement("span"); mt.className = "meta"; mt.textContent = `${b.src.toUpperCase()} · ${b.paras.length.toLocaleString("he")} פסקאות`;
+      const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.setAttribute("aria-label", "הסר את " + b.name);
+      x.onclick = async () => { S.books = S.books.filter(o => o !== b); await idbDel(b.id); refreshAll(); };
+      li.append(nm, mt, x); ul.append(li);
+    }
+    g.append(ul); ll.append(g);
+  }
+  runSearch();
+}
+function fillBookSelect() {
+  const bs = $("book"), keep = bs.value, cat = $("cat").value; bs.length = 1;
+  for (const b of S.books.filter(b => !cat || b.cat === cat).sort((a, b) => a.name.localeCompare(b.name, "he"))) bs.add(new Option(b.name, b.id));
+  bs.value = [...bs.options].some(o => o.value === keep) ? keep : "";
+}
+$("clear-all").onclick = () => { $("clear-confirm").hidden = false; };
+$("clear-confirm").onclick = async () => { await idbClear(); S.books = []; S.demo = false; refreshAll(); };
+
+/* ---------- wiring ---------- */
+function showTab(t) {
+  $("tab-search").setAttribute("aria-selected", t === "search"); $("tab-lib").setAttribute("aria-selected", t === "lib");
+  $("view-search").hidden = t !== "search"; $("view-lib").hidden = t !== "lib";
+}
+$("tab-search").onclick = () => showTab("search");
+$("tab-lib").onclick = () => showTab("lib");
+$("go-lib").onclick = () => showTab("lib");
+let deb;
+$("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { showTab("search"); runSearch(); }, 220); });
+$("form").addEventListener("submit", e => { e.preventDefault(); showTab("search"); runSearch(); });
+for (const id of ["scope", "whole", "book"]) $(id).addEventListener("change", runSearch);
+$("cat").addEventListener("change", () => { fillBookSelect(); runSearch(); });
+$("more").onclick = appendResults;
+const fromInput = inp => [...inp.files].map(f => ({ path: f.webkitRelativePath || f.name, get: () => f.arrayBuffer() }));
+$("pick-dir").onchange = e => { importItems(fromInput(e.target)); e.target.value = ""; };
+$("pick-files").onchange = e => { importItems(fromInput(e.target)); e.target.value = ""; };
+const drop = $("drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", async e => { e.preventDefault(); drop.classList.remove("over"); importItems(await collectFromDrop([...e.dataTransfer.items])); });
+
+/* ---------- sample passages (shown until real books are loaded) ---------- */
+const DEMO = [
+  { id: "demo/משנה ברכות", name: "משנה ברכות", cat: "דוגמה", src: "txt", locs: ["פרק א › משנה א", "פרק א › משנה ב"], paras: [
+    ["מאימתי קורין את שמע בערבית. משעה שהכהנים נכנסים לאכול בתרומתן, עד סוף האשמורה הראשונה, דברי רבי אליעזר. וחכמים אומרים, עד חצות. רבן גמליאל אומר, עד שיעלה עמוד השחר.", 0, null],
+    ["מאימתי קורין את שמע בשחרית. משיכיר בין תכלת ללבן. רבי אליעזר אומר, בין תכלת לכרתי. וגומרה עד הנץ החמה. רבי יהושע אומר, עד שלש שעות, שכן דרך בני מלכים לעמוד בשלש שעות. הקורא מכאן ואילך לא הפסיד, כאדם הקורא בתורה.", 1, null]] },
+  { id: "demo/רשי על בראשית", name: "רש\"י על בראשית", cat: "דוגמה", src: "txt", locs: ["פרק א › פסוק א"], paras: [
+    ["בראשית - אמר רבי יצחק לא היה צריך להתחיל את התורה אלא מהחודש הזה לכם, שהיא מצוה ראשונה שנצטוו ישראל. ומה טעם פתח בבראשית, משום כח מעשיו הגיד לעמו לתת להם נחלת גוים.", 0, "בראשית"]] },
+  { id: "demo/פרקי אבות", name: "פרקי אבות", cat: "דוגמה", src: "txt", locs: ["פרק א › משנה ב", "פרק א › משנה ג"], paras: [
+    ["שמעון הצדיק היה משירי כנסת הגדולה. הוא היה אומר, על שלשה דברים העולם עומד, על התורה ועל העבודה ועל גמילות חסדים.", 0, null],
+    ["אנטיגנוס איש סוכו קבל משמעון הצדיק. הוא היה אומר, אל תהיו כעבדים המשמשין את הרב על מנת לקבל פרס, אלא הוו כעבדים המשמשין את הרב שלא על מנת לקבל פרס, ויהי מורא שמים עליכם.", 1, null]] },
+  { id: "demo/ליקוטי מוהרן", name: "ליקוטי מוהר\"ן תניינא", cat: "דוגמה", src: "txt", locs: ["תורה כד"], paras: [
+    ["מצוה גדולה להיות בשמחה תמיד, ולהתגבר בכל כחו להרחיק העצבות והמרה שחורה בכל כחו.", 0, null]] }
+];
+
+(async function init() {
+  const saved = await idbAll();
+  if (saved && saved.length) { S.books = saved.map(prepare); S.demo = false; }
+  else { S.books = DEMO.map(b => prepare(structuredClone(b))); S.demo = true; $("q").value = "קורין את שמע"; }
+  refreshAll();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
