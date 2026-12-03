@@ -142,6 +142,27 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padd
 .sheet .p.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); }
 .sheet .locline { font-family: var(--f-ui); font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 8px; letter-spacing: .02em; }
 .sheet .nav { display: flex; justify-content: center; }
+/* folders */
+.ftree { display: grid; gap: 8px; }
+details.folder { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.fkids { padding-inline-start: 14px; }
+.fkids details.folder { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+details.folder > summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; list-style: none; flex-wrap: wrap; }
+details.folder > summary::-webkit-details-marker { display: none; }
+details.folder > summary::before { content: "◂"; width: 1em; flex: none; color: var(--muted); transition: transform .15s; }
+details.folder[open] > summary::before { transform: rotate(-90deg); }
+details.folder > summary:hover { background: var(--bg); }
+.ficon { color: var(--accent); flex: none; }
+.ficon svg { width: 22px; height: 22px; display: block; }
+.fname { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.fcount { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fkids .book-list, .fkids .jlist { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.btn.mini { padding: 2px 10px; font-size: 13px; }
+.book-list li.move { display: grid; gap: 8px; background: var(--bg); padding: 12px 14px; }
+.move label { font-size: 14px; color: var(--muted); }
+.move select, .move input { font: inherit; width: 100%; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.move-btns { display: flex; gap: 8px; }
+
 /* books, table of contents, bookmarks */
 .search-ui { display: grid; gap: 16px; }
 .stack { display: grid; gap: 12px; }
@@ -319,7 +340,7 @@ function termSrc(t, whole) {
 
 /* ---------- state ---------- */
 const S = { books: [], demo: true, results: [], shown: 0, filterBook: "", q: null };
-const UI = { tab: "search", toc: null, ready: false };
+const UI = { tab: "search", toc: null, ready: false, open: new Set() };
 const $ = id => document.getElementById(id);
 
 /* ---------- storage (IndexedDB, optional) ---------- */
@@ -347,7 +368,7 @@ async function idbTx(mode, fn) {
   } catch (e) { console.warn("storage", e); return undefined; }
 }
 const IDX_VER = 2;
-const idbPut = b => idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, src: b.src, locs: b.locs, paras: b.paras,
+const idbPut = b => idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b.upath, src: b.src, locs: b.locs, paras: b.paras,
   ix: IDX_VER, nb: b.nb, off: b.off, db: b.db, doff: b.doff }));
 const idbAll = () => idbTx("readonly", st => st.getAll());
 const idbDel = id => idbTx("readwrite", st => st.delete(id));
@@ -368,8 +389,11 @@ function buildIndex(b) {
   b.ix = IDX_VER;
 }
 function hasIndex(b) { return b.ix === IDX_VER && typeof b.nb === "string" && b.off && b.off.length === b.paras.length + 1; }
+// The folders a book sits in: the user's own move if there is one, else the Drive folders, else the old single subject.
+function effPath(b) { return b.upath && b.upath.length ? b.upath : b.path && b.path.length ? b.path : [b.cat || "כללי"]; }
 function prepare(b) {
   if (!hasIndex(b)) buildIndex(b);
+  b.cat = effPath(b)[0];
   b.nn = norm(b.name);
   b.heads = null;
   return b;
@@ -545,8 +569,12 @@ function bookInfo(path) {
   const name = file.replace(/\.(docx|pdf|txt)$/i, "").replace(/_/g, " ").trim();
   const dirs = parts.map(d => d.replace(/\s+(word|pdf|txt)$/i, "").trim());
   // the first folder is the root that was picked ("ספרי קודש"); the next one is the subject
-  let cat = dirs.length >= 2 ? dirs[1] : (dirs[0] || "כללי");
-  return { name, cat };
+  let cat = dirs.length >= 2 ? dirs[1] : (dirs[0] || "כללי"); // also part of the book's id, kept as before
+  // folder path as in Drive, below the folder that was picked; "X word" / "X pdf" folders only split formats, so they are left out
+  const raw = parts.length >= 2 ? parts.slice(1) : parts;
+  let folders = raw.map(d => d.trim()).filter(d => d && !/^(?:.*\s)?(?:word|pdf|txt)$/i.test(d));
+  if (!folders.length) folders = [cat];
+  return { name, cat, path: folders };
 }
 function extOf(n) { const m = /\.([a-z0-9]+)$/i.exec(n); return m ? m[1].toLowerCase() : ""; }
 
@@ -603,7 +631,9 @@ async function importItems(list) {
         const r = ext === "docx" ? await parseDocx(buf) : ext === "pdf" ? await parsePdf(buf) : await parseTxt(buf);
         if (!r.paras.length) throw new Error("לא נמצא טקסט (ייתכן שזה PDF סרוק)");
         const id = info.cat + "/" + info.name + "." + ext;
-        const book = prepare({ id, name: info.name, cat: info.cat, src: ext, locs: r.locs, paras: r.paras });
+        const old = S.books.find(b => b.id === id);
+        const book = prepare({ id, name: old && old.name !== info.name ? old.name : info.name, cat: info.cat, path: info.path,
+          upath: old && old.upath ? old.upath : undefined, src: ext, locs: r.locs, paras: r.paras });
         S.books = S.books.filter(b => b.id !== id); S.books.push(book);
         await idbPut(book); ok++;
       } catch (e) { console.warn(f.path, e); fail.push(info.name + ": " + (e.message || e)); }
@@ -751,7 +781,7 @@ function appendResults() {
     const src = document.createElement("div"); src.className = "src";
     const bk = document.createElement("span"); bk.className = "book"; bk.textContent = b.name;
     const lc = document.createElement("span"); lc.className = "loc"; lc.textContent = locOf(b, i);
-    const ct = document.createElement("span"); ct.className = "cat"; ct.textContent = b.cat;
+    const ct = document.createElement("span"); ct.className = "cat"; ct.textContent = effPath(b).join(" › ");
     src.append(bk, lc, ct); li.append(src);
     if (p[2]) { const d = document.createElement("div"); d.className = "dh"; highlightInto(d, p[2], re); li.append(d); }
     const tx = document.createElement("div"); tx.className = "txt"; highlightInto(tx, snippet(p[0], re), re); li.append(tx);
@@ -878,17 +908,117 @@ function openJump(o) { if (o.i < 0) showTOC(o.b); else openReader(o.b, o.i, "got
 function renderBookIndex(box) {
   S.jumpFirst = null;
   if (!S.books.length) { box.innerHTML = '<p class="empty">אין עדיין ספרים. טען אותם בלשונית "הספרייה".</p>'; return; }
-  const cats = [...new Set(S.books.map(b => b.cat))].sort((a, b) => a.localeCompare(b, "he"));
-  for (const c of cats) {
-    const h = document.createElement("h3"); h.className = "cat-h"; h.textContent = c; box.append(h);
-    const ul = document.createElement("ul"); ul.className = "jlist";
-    for (const b of S.books.filter(b => b.cat === c).sort((a, b) => a.name.localeCompare(b.name, "he"))) {
-      const li = document.createElement("li"); const bt = document.createElement("button");
-      const nb = document.createElement("span"); nb.className = "jb"; nb.textContent = b.name;
-      bt.append(nb); bt.onclick = () => showTOC(b); li.append(bt); ul.append(li);
-    }
-    box.append(ul);
+  const tree = document.createElement("div"); tree.className = "ftree"; box.append(tree);
+  renderFolder(tree, folderTree(S.books), { view: "books", listClass: "jlist", bookRow: b => {
+    const li = document.createElement("li"); const bt = document.createElement("button");
+    const nb = document.createElement("span"); nb.className = "jb"; nb.textContent = b.name;
+    bt.append(nb); bt.onclick = () => showTOC(b); li.append(bt); return li;
+  } });
+}
+
+/* ---------- folders ---------- */
+function folderTree(books) {
+  const mk = (name, path) => ({ name, path, kids: new Map(), books: [], count: 0 });
+  const root = mk("", []);
+  for (const b of books) {
+    let n = root; n.count++;
+    for (const f of effPath(b)) { if (!n.kids.has(f)) n.kids.set(f, mk(f, [...n.path, f])); n = n.kids.get(f); n.count++; }
+    n.books.push(b);
   }
+  return root;
+}
+const pathKey = p => p.join("\u0001");
+const FOLDER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+function renderFolder(el, node, o) {
+  const kids = [...node.kids.values()].sort((a, b) => a.name.localeCompare(b.name, "he"));
+  for (const k of kids) {
+    const key = o.view + ":" + pathKey(k.path);
+    const d = document.createElement("details"); d.className = "folder";
+    const s = document.createElement("summary");
+    const ic = document.createElement("span"); ic.className = "ficon"; ic.innerHTML = FOLDER_SVG;
+    const l = document.createElement("span"); l.className = "fname"; l.textContent = k.name;
+    const c = document.createElement("span"); c.className = "fcount"; c.textContent = k.count === 1 ? "ספר אחד" : k.count.toLocaleString("he") + " ספרים";
+    s.append(ic, l, c);
+    if (o.folderTools) o.folderTools(s, k, l);
+    const box = document.createElement("div"); box.className = "fkids";
+    d.append(s, box);
+    const fill = () => { if (!box.childElementCount) renderFolder(box, k, o); };
+    if (UI.open.has(key)) { d.open = true; fill(); }
+    d.addEventListener("toggle", () => { if (d.open) { UI.open.add(key); fill(); } else UI.open.delete(key); saveSoon(); });
+    el.append(d);
+  }
+  if (node.books.length) {
+    const ul = document.createElement("ul"); ul.className = o.listClass;
+    for (const b of node.books.sort((a, b) => a.name.localeCompare(b.name, "he"))) ul.append(o.bookRow(b));
+    el.append(ul);
+  }
+}
+function allFolders() {
+  const out = [];
+  (function walk(n) { for (const k of [...n.kids.values()].sort((a, b) => a.name.localeCompare(b.name, "he"))) { out.push(k.path); walk(k); } })(folderTree(S.books));
+  return out;
+}
+function openFolders(path) { for (let i = 1; i <= path.length; i++) for (const v of ["lib", "books"]) UI.open.add(v + ":" + pathKey(path.slice(0, i))); }
+async function setBookPath(b, path) {
+  b.upath = path; b.cat = path[0]; b.heads = null;
+  await idbPut(b);
+}
+// Move panel under a book row: the reader picks the folder; nothing moves until they press "העבר".
+function moveBookPanel(li, b) {
+  if (li.nextElementSibling && li.nextElementSibling.classList.contains("move")) { li.nextElementSibling.remove(); return; }
+  const pnl = document.createElement("li"); pnl.className = "move";
+  const cur = effPath(b);
+  const lb = document.createElement("label"); lb.textContent = "להעביר את \"" + b.name + "\" לתיקייה:";
+  const sel = document.createElement("select"); sel.id = "move-" + b.id;
+  sel.add(new Option("(רמה ראשית, בלי תיקייה מעליה)", "[]"));
+  for (const f of allFolders()) { const op = new Option(f.join(" › "), JSON.stringify(f)); sel.add(op); }
+  sel.value = JSON.stringify(cur);
+  const nf = document.createElement("input"); nf.id = "movenew-" + b.id; nf.placeholder = "או: שם של תיקייה חדשה בתוך התיקייה שנבחרה";
+  const row = document.createElement("div"); row.className = "move-btns";
+  const go = document.createElement("button"); go.className = "btn primary"; go.textContent = "העבר";
+  const cancel = document.createElement("button"); cancel.className = "btn"; cancel.textContent = "ביטול";
+  cancel.onclick = () => pnl.remove();
+  go.onclick = async () => {
+    let target = JSON.parse(sel.value); const extra = nf.value.trim().replace(/[›\/]+/g, " ").trim();
+    if (extra) target = [...target, extra];
+    if (!target.length) { toast("בחר תיקייה או כתוב שם של תיקייה חדשה"); return; }
+    if (pathKey(target) === pathKey(cur)) { pnl.remove(); return; }
+    await setBookPath(b, target); openFolders(target);
+    toast("הספר הועבר ל" + target.join(" › ")); refreshAll();
+  };
+  row.append(go, cancel); pnl.append(lb, sel, nf, row);
+  li.after(pnl); sel.focus();
+}
+// Rename a folder in place; applies to every book inside it, only when the reader confirms with Enter or "שמור".
+function libFolderTools(s, k, l) {
+  const ed = document.createElement("button"); ed.className = "x"; ed.textContent = "✎"; ed.title = "שנה שם תיקייה"; ed.setAttribute("aria-label", "שנה את השם של התיקייה " + k.name);
+  ed.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const inp = document.createElement("input"); inp.className = "rename"; inp.id = "frename-" + pathKey(k.path); inp.value = k.name;
+    const ok = document.createElement("button"); ok.className = "btn primary mini"; ok.textContent = "שמור";
+    const no = document.createElement("button"); no.className = "btn mini"; no.textContent = "ביטול";
+    l.replaceWith(inp); ed.replaceWith(ok, no); inp.focus(); inp.select();
+    for (const el of [inp, ok, no]) { el.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); }); el.addEventListener("keyup", ev => ev.preventDefault()); }
+    let done = false;
+    const save = async yes => {
+      if (done) return; done = true;
+      const v = inp.value.trim().replace(/[›\/]+/g, " ").trim();
+      if (yes && v && v !== k.name) {
+        const depth = k.path.length;
+        for (const b of S.books) {
+          const p = effPath(b);
+          if (p.length >= depth && pathKey(p.slice(0, depth)) === pathKey(k.path)) { const np = p.slice(); np[depth - 1] = v; await setBookPath(b, np); }
+        }
+        openFolders([...k.path.slice(0, depth - 1), v]);
+        toast("שם התיקייה שונה ל" + v);
+      }
+      refreshAll();
+    };
+    ok.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); save(true); };
+    no.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); save(false); };
+    inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); save(true); } else if (ev.key === "Escape") save(false); };
+  };
+  s.append(ed);
 }
 function showTOC(b) {
   UI.toc = b.id;
@@ -942,11 +1072,9 @@ function refreshAll() {
   $("lib-count").textContent = real ? `${real.toLocaleString("he")} ספרים · ${paras.toLocaleString("he")} פסקאות` : "עדיין לא נטענו ספרים";
   $("clear-all").hidden = !real; $("clear-confirm").hidden = true;
   const ll = $("lib-list"); ll.textContent = "";
-  if (real) for (const c of cats) {
-    const g = document.createElement("div"); g.className = "cat-group";
-    const h = document.createElement("h3"); h.textContent = c; g.append(h);
-    const ul = document.createElement("ul"); ul.className = "book-list";
-    for (const b of S.books.filter(b => b.cat === c).sort((a, b) => a.name.localeCompare(b.name, "he"))) {
+  if (real) {
+    const tree = document.createElement("div"); tree.className = "ftree"; ll.append(tree);
+    renderFolder(tree, folderTree(S.books), { view: "lib", listClass: "book-list", folderTools: libFolderTools, bookRow: b => {
       const li = document.createElement("li");
       const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.name; nm.onclick = () => openReader(b, 0, false);
       const mt = document.createElement("span"); mt.className = "meta"; mt.textContent = `${b.src.toUpperCase()} · ${b.paras.length.toLocaleString("he")} פסקאות`;
@@ -970,9 +1098,10 @@ function refreshAll() {
         inp.onkeydown = e => { if (e.key === "Enter") save(true); else if (e.key === "Escape") save(false); };
         inp.onblur = () => save(true);
       };
-      li.append(nm, mt, ed, x); ul.append(li);
-    }
-    g.append(ul); ll.append(g);
+      const mv = document.createElement("button"); mv.className = "btn mini"; mv.textContent = "העבר"; mv.setAttribute("aria-label", "העבר את " + b.name + " לתיקייה אחרת");
+      mv.onclick = () => moveBookPanel(li, b);
+      li.append(nm, mt, mv, ed, x); return li;
+    } });
   }
   persistBM(); renderBM();
   if (!$("view-books").hidden && !$("jump-view").hidden) jumpSearch();
@@ -1022,7 +1151,7 @@ function readerTop() {
 function saveState() {
   if (!UI.ready) return;
   const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, cat: $("cat").value, book: $("book").value,
-    filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc,
+    filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc, open: [...UI.open].slice(0, 300),
     reader: $("sheet").hidden || !R.b ? null : { book: R.b.id, hit: R.hit, search: !!R.re, top: readerTop(), from: R.from, to: R.to } };
   try { localStorage.setItem(STK, JSON.stringify(st)); } catch (e) {}
 }
@@ -1086,6 +1215,7 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
   }
   else { S.books = demoBooks(); S.demo = true; $("q").value = "קורין את שמע"; }
   const st = loadState();
+  if (st && Array.isArray(st.open)) UI.open = new Set(st.open);
   if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("jq").value = st.jq || ""; }
   refreshAll();
   if (st) { try { await restoreState(st); } catch (e) { console.warn("restore", e); } }
