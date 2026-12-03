@@ -142,7 +142,44 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padd
 .sheet .p.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); }
 .sheet .locline { font-family: var(--f-ui); font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 8px; letter-spacing: .02em; }
 .sheet .nav { display: flex; justify-content: center; }
+/* books, table of contents, bookmarks */
+.search-ui { display: grid; gap: 16px; }
+.stack { display: grid; gap: 12px; }
+.jump { display: flex; gap: 8px; }
+.jump input { flex: 1; min-width: 0; font-family: var(--f-text); font-size: 19px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.sub-hint { font-size: 14px; color: var(--muted); }
+.cat-h { margin: 8px 0 0; font-family: var(--f-display); font-size: 19px; }
+.jlist { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.jlist li { border-top: 1px solid var(--line); }
+.jlist li:first-child { border-top: 0; }
+.jlist button { display: grid; gap: 2px; width: 100%; text-align: start; border: 0; background: transparent; padding: 10px 14px; cursor: pointer; }
+.jlist button:hover { background: var(--bg); }
+.jlist .jb { font-family: var(--f-display); font-weight: 700; font-size: 17px; }
+.jlist .jp { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.toc-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.toc-head h2 { margin: 0; font-family: var(--f-display); font-size: 26px; order: -1; flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 0; }
+.toc .kids { margin-inline-start: 22px; border-inline-start: 1px solid var(--line); }
+.toc summary, .toc .leaf { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; list-style: none; width: 100%; text-align: start; border: 0; background: transparent; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary::before { content: "◂"; width: 1em; flex: none; color: var(--muted); transition: transform .15s; }
+.toc details[open] > summary::before { transform: rotate(-90deg); }
+.toc .leaf::before { content: "·"; width: 1em; flex: none; color: var(--muted); text-align: center; }
+.toc summary:hover, .toc .leaf:hover { background: var(--bg); }
+.toc .lbl { flex: 1; min-width: 0; font-family: var(--f-text); font-size: 17px; overflow-wrap: anywhere; }
+.toc .go { border: 1px solid var(--line); background: var(--surface); color: var(--accent); cursor: pointer; font-size: 13px; font-weight: 600; padding: 1px 10px; border-radius: 999px; }
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; align-items: start; }
+.bm { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 10px 4px; opacity: .5; border-radius: 6px; }
+.bm:hover, .bm[aria-pressed="true"] { opacity: 1; color: var(--accent); }
+.bm svg { width: 18px; height: 18px; display: block; }
+.bm[aria-pressed="true"] svg path { fill: currentColor; }
+.sheet .locline.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); padding: 4px 10px; border-radius: 6px; }
+.note { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; background: var(--bg); color: var(--ink); width: 100%; }
+.rename { flex: 1; min-width: 0; font-family: var(--f-display); font-size: 17px; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 8px; background: var(--bg); color: var(--ink); }
+.toast { position: fixed; z-index: 30; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 18px; border-radius: 999px; font-size: 15px; box-shadow: 0 6px 20px rgb(0 0 0 / .2); }
 @media (max-width: 560px) {
+  .tabs { flex-wrap: wrap; }
+  .tab { padding: 4px 10px; }
   .searchbox input { font-size: 19px; }
   .res .txt { font-size: 17px; }
 }
@@ -155,9 +192,12 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padd
       <h1>אוצר ספרי הקודש</h1>
       <div class="tabs" role="tablist">
         <button class="tab" id="tab-search" role="tab" aria-selected="true">חיפוש</button>
+        <button class="tab" id="tab-books" role="tab" aria-selected="false">ספרים</button>
+        <button class="tab" id="tab-bm" role="tab" aria-selected="false">סימניות <span id="bm-count" class="stat"></span></button>
         <button class="tab" id="tab-lib" role="tab" aria-selected="false">הספרייה <span id="stat" class="stat"></span></button>
       </div>
     </div>
+    <div id="search-ui" class="search-ui">
     <form class="searchbox" id="form" role="search">
       <input id="q" type="search" autocomplete="off" placeholder="הקלד מילים, אותיות או &quot;ביטוי מדויק&quot;" aria-label="חיפוש">
       <button type="submit">חפש</button>
@@ -171,6 +211,7 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padd
       <label>ספר: <select id="book"><option value="">כל הספרים</option></select></label>
     </div>
     <div class="hint">ניקוד, טעמים, גרשיים ואותיות סופיות לא משנים. <code>"שמע ישראל"</code> לביטוי מדויק, <code>-מילה</code> כדי להוציא מילה.</div>
+    </div>
   </div>
 </div>
 
@@ -184,6 +225,30 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padd
     <div class="summary" id="summary"></div>
     <ol class="results" id="results"></ol>
     <button class="btn more" id="more" hidden>הצג עוד תוצאות</button>
+  </div>
+
+  <div class="wrap" id="view-books" hidden>
+    <div id="jump-view" class="stack">
+      <form class="jump" id="jform" role="search">
+        <input id="jq" type="search" autocomplete="off" placeholder="למשל: ליקוטי הלכות השכמת הבוקר ב" aria-label="מעבר לספר או למקום בספר">
+        <button class="btn primary" type="submit">פתח</button>
+      </form>
+      <div class="sub-hint">כותבים שם ספר, ואחריו את שם ההלכה, הפרק או הסימן, ואת האות של הסעיף. בלי טקסט מוצגת רשימת כל הספרים.</div>
+      <div id="jlist" class="stack"></div>
+    </div>
+    <div id="toc-view" class="stack" hidden>
+      <div class="toc-head">
+        <button class="btn" id="toc-back">→ כל הספרים</button>
+        <h2 id="toc-title"></h2>
+        <button class="btn primary" id="toc-start">פתח מההתחלה</button>
+      </div>
+      <div class="toc" id="toc"></div>
+    </div>
+  </div>
+
+  <div class="wrap" id="view-bm" hidden>
+    <p class="empty" id="bm-empty">עדיין אין סימניות. בזמן קריאה בספר לוחצים על סימן הסימנייה שליד הקטע, והוא נשמר כאן.</p>
+    <ol class="results" id="bm-list"></ol>
   </div>
 
   <div class="wrap" id="view-lib" hidden>
@@ -222,10 +287,13 @@ mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padd
 <aside class="sheet" id="sheet" hidden aria-label="קריאה בספר">
   <header>
     <div class="t"><h2 id="r-title"></h2><div class="sub" id="r-sub"></div></div>
+    <button class="btn" id="r-toc">תוכן עניינים</button>
     <button class="x" id="r-close" aria-label="סגור">✕</button>
   </header>
   <div class="body" id="r-body"></div>
 </aside>
+
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 "use strict";
@@ -286,7 +354,22 @@ function prepare(b) {
   b.n = b.paras.map(p => norm(p[0]));
   b.dn = b.paras.map(p => p[2] ? norm(p[2]) : null);
   b.nn = norm(b.name);
+  b.heads = null;
   return b;
+}
+// Headings of a book with their full path ("הלכות השכמת הבוקר › הלכה א › אות ב"), built on first use.
+function headsOf(b) {
+  if (b.heads) return b.heads;
+  const hs = [], stack = [];
+  b.paras.forEach((p, i) => {
+    if (!p[3]) return;
+    const lvl = p[3] === 1 ? (patternLevel(p[0]) || 1) : p[3];
+    const label = p[0].trim().replace(/[.:]+$/, "");
+    stack[lvl] = label; stack.length = lvl + 1;
+    const path = stack.filter(Boolean).join(" › ");
+    hs.push({ i, lvl, label, path, h: norm(b.name + " " + b.cat + " " + path) });
+  });
+  return (b.heads = hs);
 }
 
 /* ---------- headings & locations ---------- */
@@ -294,7 +377,8 @@ const HEAD_WORDS = [
   [1, ["ספר", "חלק", "מסכת", "כרך"]],
   [2, ["שער", "פרשת", "פרשה", "הלכות", "מדור", "שיחות"]],
   [3, ["פרק", "סימן", "דף", "תורה", "מאמר", "דרוש", "שיחה", "מזמור", "ענין", "עניין"]],
-  [4, ["הלכה", "אות", "סעיף", "משנה", "עמוד", "ענף", "פסוק", "ס\"ק", "סק"]]
+  [4, ["הלכה", "משנה", "עמוד", "ענף", "פסוק"]],
+  [5, ["אות", "סעיף", "ס\"ק", "סק"]]
 ];
 function patternLevel(t) {
   const s = t.trim();
@@ -373,7 +457,7 @@ async function parseDocx(buf, name) {
     if (lvl) {
       const loc = lt.idx();
       lt.set(lvl, text);
-      paras.push([text, loc, null, 1]);
+      paras.push([text, loc, null, lvl]);
       continue;
     }
     let dh = null;
@@ -392,7 +476,7 @@ function parseLines(lines) {
     const text = raw.replace(/\s+/g, " ").trim();
     if (!text) continue;
     const lvl = patternLevel(text);
-    if (lvl) { const loc = lt.idx(); lt.set(lvl, text); paras.push([text, loc, null, 1]); continue; }
+    if (lvl) { const loc = lt.idx(); lt.set(lvl, text); paras.push([text, loc, null, lvl]); continue; }
     paras.push([text, lt.idx(), dashDH(text)]);
   }
   return { locs: lt.locs, paras };
@@ -635,33 +719,168 @@ function appendResults() {
 }
 
 /* ---------- reader ---------- */
-const R = { b: null, from: 0, to: 0, hit: -1 };
-function openReader(b, i, isHit) {
-  R.b = b; R.hit = isHit ? i : -1; R.from = Math.max(0, i - 12); R.to = Math.min(b.paras.length, i + 40);
+const R = { b: null, from: 0, to: 0, hit: -1, re: null };
+// mode: true = from a search result (highlight terms), "goto" = jump to a place, false = open at the start
+function openReader(b, i, mode) {
+  R.b = b; R.hit = mode === false ? -1 : i; R.re = mode === true && S.q ? S.q.re : null;
+  R.from = Math.max(0, i - (mode === "goto" ? 2 : 12)); R.to = Math.min(b.paras.length, i + 40);
   $("r-title").textContent = b.name;
-  $("r-sub").textContent = b.cat + (isHit && locOf(b, i) ? " · " + locOf(b, i) : "") + " · " + b.paras.length.toLocaleString("he") + " פסקאות";
+  const where = mode !== false ? (b.paras[i] && b.paras[i][3] ? (headsOf(b).find(h => h.i === i) || {}).path : locOf(b, i)) : "";
+  $("r-sub").textContent = b.cat + (where ? " · " + where : "") + " · " + b.paras.length.toLocaleString("he") + " פסקאות";
   $("sheet").hidden = false; $("sheet-bg").hidden = false;
   renderReader(true);
   $("r-close").focus();
 }
 function renderReader(scroll) {
-  const body = $("r-body"); body.textContent = ""; const b = R.b; const re = S.q && S.q.re;
+  const body = $("r-body"); body.textContent = ""; const b = R.b; const re = R.re;
   if (R.from > 0) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "הצג קודם"; bt.onclick = () => { R.from = Math.max(0, R.from - 40); renderReader(false); }; nv.append(bt); body.append(nv); }
   let lastLoc = null, hitEl = null;
   for (let i = R.from; i < R.to; i++) {
     const p = b.paras[i]; const loc = b.locs[p[1]] || "";
-    if (p[3]) { const h = document.createElement("div"); h.className = "locline"; h.textContent = p[0]; body.append(h); lastLoc = null; continue; }
+    if (p[3]) { const h = document.createElement("div"); h.className = "locline" + (i === R.hit ? " hit" : ""); h.textContent = p[0]; body.append(h); lastLoc = null; if (i === R.hit) hitEl = h; continue; }
     if (loc !== lastLoc && loc && (i === R.from || b.src === "pdf")) { const h = document.createElement("div"); h.className = "locline"; h.textContent = loc; body.append(h); }
     lastLoc = loc;
     const el = document.createElement("p"); el.className = "p" + (i === R.hit ? " hit" : "");
     if (re) highlightInto(el, p[0], re); else el.textContent = p[0];
-    body.append(el); if (i === R.hit) hitEl = el;
+    const row = document.createElement("div"); row.className = "prow";
+    row.append(el, bmButton(b, i)); body.append(row); if (i === R.hit) hitEl = el;
   }
   if (R.to < b.paras.length) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "המשך לקרוא"; bt.onclick = () => { R.to = Math.min(b.paras.length, R.to + 60); renderReader(false); }; nv.append(bt); body.append(nv); }
   if (scroll) { if (hitEl) hitEl.scrollIntoView({ block: "center" }); else body.scrollTop = 0; }
 }
 function closeReader() { $("sheet").hidden = true; $("sheet-bg").hidden = true; }
 $("r-close").onclick = closeReader; $("sheet-bg").onclick = closeReader;
+$("r-toc").onclick = () => { const b = R.b; closeReader(); showTOC(b); };
+
+/* ---------- bookmarks (saved on this device) ---------- */
+const BMK = "sifrei-kodesh-bookmarks";
+let BM = [];
+try { BM = JSON.parse(localStorage.getItem(BMK) || "[]"); if (!Array.isArray(BM)) BM = []; } catch (e) { BM = []; }
+function persistBM() { try { localStorage.setItem(BMK, JSON.stringify(BM)); } catch (e) {} $("bm-count").textContent = BM.length ? `(${BM.length})` : ""; }
+const isBM = (b, i) => BM.some(m => m.book === b.id && m.i === i);
+const BM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.2L6 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+function bmButton(b, i) {
+  const bt = document.createElement("button"); bt.className = "bm"; bt.innerHTML = BM_SVG;
+  const sync = () => { const on = isBM(b, i); bt.setAttribute("aria-pressed", on); bt.setAttribute("aria-label", on ? "הסר סימנייה" : "שמור בסימניות"); bt.title = on ? "הסר סימנייה" : "שמור בסימניות"; };
+  bt.onclick = () => {
+    const k = BM.findIndex(m => m.book === b.id && m.i === i);
+    if (k >= 0) { BM.splice(k, 1); toast("הסימנייה הוסרה"); }
+    else { BM.unshift({ book: b.id, name: b.name, i, loc: locOf(b, i), snip: b.paras[i][0].slice(0, 200), note: "", at: Date.now() }); toast("נשמר בסימניות"); }
+    persistBM(); renderBM(); sync();
+  };
+  sync(); return bt;
+}
+function openBM(m) {
+  const b = S.books.find(x => x.id === m.book);
+  if (!b) { toast("הספר הזה לא טעון בספרייה במכשיר הזה"); return; }
+  let i = m.i; const s = m.snip.slice(0, 40);
+  if (!b.paras[i] || !b.paras[i][0].startsWith(s)) { const j = b.paras.findIndex(p => p[0].startsWith(s)); i = j >= 0 ? j : Math.min(i, b.paras.length - 1); }
+  openReader(b, i, "goto");
+}
+function renderBM() {
+  const ol = $("bm-list"); ol.textContent = ""; $("bm-empty").hidden = BM.length > 0;
+  for (const m of BM) {
+    const li = document.createElement("li"); li.className = "res"; li.tabIndex = 0;
+    const src = document.createElement("div"); src.className = "src";
+    const bk = document.createElement("span"); bk.className = "book"; bk.textContent = m.name;
+    const lc = document.createElement("span"); lc.className = "loc"; lc.textContent = m.loc;
+    const dt = document.createElement("span"); dt.className = "cat"; dt.textContent = new Date(m.at).toLocaleDateString("he");
+    const sp = document.createElement("span"); sp.style.flex = "1";
+    const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.setAttribute("aria-label", "מחק סימנייה");
+    x.onclick = e => { e.stopPropagation(); BM = BM.filter(o => o !== m); persistBM(); renderBM(); };
+    src.append(bk, lc, dt, sp, x);
+    const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = m.snip.length >= 200 ? m.snip + " …" : m.snip;
+    const note = document.createElement("input"); note.className = "note"; note.id = "bm-note-" + m.at; note.placeholder = "הערה (לא חובה)"; note.value = m.note || "";
+    note.oninput = () => { m.note = note.value; persistBM(); };
+    li.append(src, tx, note);
+    li.onclick = e => { if (!e.target.closest("input, button")) openBM(m); };
+    li.onkeydown = e => { if (e.key === "Enter" && e.target === li) openBM(m); };
+    ol.append(li);
+  }
+}
+let toastT;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 1800); }
+
+/* ---------- books: jump to a place, table of contents ---------- */
+function scoreHay(h, toks) { let s = 0; for (const t of toks) if (t.length <= 2 ? h.includes(" " + t + " ") : h.includes(t)) s++; return s; }
+function jumpSearch() {
+  $("toc-view").hidden = true; $("jump-view").hidden = false;
+  const box = $("jlist"); box.textContent = "";
+  const toks = norm($("jq").value).trim().split(" ").filter(Boolean);
+  if (!toks.length) { renderBookIndex(box); return; }
+  const out = [];
+  for (const b of S.books) {
+    const sc = scoreHay(" " + norm(b.name + " " + b.cat).trim() + " ", toks);
+    if (sc) out.push({ sc, b, i: -1, path: "", len: 0 });
+    for (const h of headsOf(b)) { const s = scoreHay(h.h, toks); if (s) out.push({ sc: s, b, i: h.i, path: h.path, len: h.path.length }); }
+  }
+  if (!out.length) { box.innerHTML = '<p class="empty">לא נמצא ספר או מקום כזה. נסה פחות מילים, או שנה את שם הספר בלשונית "הספרייה".</p>'; return; }
+  const top = out.reduce((a, o) => Math.max(a, o.sc), 0);
+  const min = Math.max(1, toks.length > 2 ? top - 1 : top);
+  const list = out.filter(o => o.sc >= min).sort((a, b) => b.sc - a.sc || a.len - b.len).slice(0, 60);
+  S.jumpFirst = list[0];
+  const ul = document.createElement("ul"); ul.className = "jlist";
+  for (const o of list) {
+    const li = document.createElement("li"); const bt = document.createElement("button");
+    const nb = document.createElement("span"); nb.className = "jb"; nb.textContent = o.b.name;
+    const np = document.createElement("span"); np.className = "jp"; np.textContent = o.i < 0 ? "תוכן העניינים של הספר · " + o.b.cat : o.path;
+    bt.append(nb, np); bt.onclick = () => openJump(o); li.append(bt); ul.append(li);
+  }
+  box.append(ul);
+}
+function openJump(o) { if (o.i < 0) showTOC(o.b); else openReader(o.b, o.i, "goto"); }
+function renderBookIndex(box) {
+  S.jumpFirst = null;
+  if (!S.books.length) { box.innerHTML = '<p class="empty">אין עדיין ספרים. טען אותם בלשונית "הספרייה".</p>'; return; }
+  const cats = [...new Set(S.books.map(b => b.cat))].sort((a, b) => a.localeCompare(b, "he"));
+  for (const c of cats) {
+    const h = document.createElement("h3"); h.className = "cat-h"; h.textContent = c; box.append(h);
+    const ul = document.createElement("ul"); ul.className = "jlist";
+    for (const b of S.books.filter(b => b.cat === c).sort((a, b) => a.name.localeCompare(b.name, "he"))) {
+      const li = document.createElement("li"); const bt = document.createElement("button");
+      const nb = document.createElement("span"); nb.className = "jb"; nb.textContent = b.name;
+      bt.append(nb); bt.onclick = () => showTOC(b); li.append(bt); ul.append(li);
+    }
+    box.append(ul);
+  }
+}
+function showTOC(b) {
+  showTab("books"); $("jump-view").hidden = true; $("toc-view").hidden = false;
+  $("toc-title").textContent = b.name; $("toc-start").onclick = () => openReader(b, 0, false);
+  const hs = headsOf(b); const root = { kids: [] }; const st = [{ lvl: 0, node: root }];
+  for (const h of hs) {
+    while (st.length > 1 && st[st.length - 1].lvl >= h.lvl) st.pop();
+    const n = { h, kids: [] }; st[st.length - 1].node.kids.push(n); st.push({ lvl: h.lvl, node: n });
+  }
+  const box = $("toc"); box.textContent = "";
+  if (!hs.length) { box.innerHTML = '<p class="empty">לא נמצאו כותרות בספר הזה. אפשר לפתוח אותו מההתחלה או לחפש בו.</p>'; return; }
+  renderKids(box, root.kids, b);
+  const only = box.querySelectorAll(":scope > details");
+  if (only.length === 1 && box.children.length === 1) only[0].open = true;
+  window.scrollTo(0, 0);
+}
+function renderKids(el, kids, b) {
+  for (const n of kids) {
+    if (n.kids.length) {
+      const d = document.createElement("details"); const s = document.createElement("summary");
+      const l = document.createElement("span"); l.className = "lbl"; l.textContent = n.h.label;
+      const go = document.createElement("button"); go.className = "go"; go.textContent = "פתח";
+      go.onclick = e => { e.preventDefault(); openReader(b, n.h.i, "goto"); };
+      s.append(l, go); d.append(s);
+      const k = document.createElement("div"); k.className = "kids"; d.append(k);
+      d.addEventListener("toggle", () => { if (d.open && !k.childElementCount) renderKids(k, n.kids, b); });
+      el.append(d);
+    } else {
+      const r = document.createElement("button"); r.className = "leaf";
+      const l = document.createElement("span"); l.className = "lbl"; l.textContent = n.h.label; r.append(l);
+      r.onclick = () => openReader(b, n.h.i, "goto"); el.append(r);
+    }
+  }
+}
+let jdeb;
+$("jq").addEventListener("input", () => { clearTimeout(jdeb); jdeb = setTimeout(jumpSearch, 200); });
+$("jform").addEventListener("submit", e => { e.preventDefault(); jumpSearch(); if (S.jumpFirst) openJump(S.jumpFirst); });
+$("toc-back").onclick = jumpSearch;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeReader(); });
 
 /* ---------- library view ---------- */
@@ -686,10 +905,30 @@ function refreshAll() {
       const mt = document.createElement("span"); mt.className = "meta"; mt.textContent = `${b.src.toUpperCase()} · ${b.paras.length.toLocaleString("he")} פסקאות`;
       const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.setAttribute("aria-label", "הסר את " + b.name);
       x.onclick = async () => { S.books = S.books.filter(o => o !== b); await idbDel(b.id); refreshAll(); };
-      li.append(nm, mt, x); ul.append(li);
+      const ed = document.createElement("button"); ed.className = "x"; ed.textContent = "✎"; ed.title = "שנה שם"; ed.setAttribute("aria-label", "שנה את השם של " + b.name);
+      ed.onclick = () => {
+        const inp = document.createElement("input"); inp.className = "rename"; inp.id = "rename-" + b.id; inp.value = b.name;
+        nm.replaceWith(inp); inp.focus(); inp.select();
+        let done = false;
+        const save = async ok => {
+          if (done) return; done = true;
+          const v = inp.value.trim();
+          if (ok && v && v !== b.name) {
+            b.name = v; b.nn = norm(v); b.heads = null;
+            for (const m of BM) if (m.book === b.id) m.name = v;
+            persistBM(); await idbPut(b);
+          }
+          refreshAll();
+        };
+        inp.onkeydown = e => { if (e.key === "Enter") save(true); else if (e.key === "Escape") save(false); };
+        inp.onblur = () => save(true);
+      };
+      li.append(nm, mt, ed, x); ul.append(li);
     }
     g.append(ul); ll.append(g);
   }
+  persistBM(); renderBM();
+  if (!$("view-books").hidden && !$("jump-view").hidden) jumpSearch();
   runSearch();
 }
 function fillBookSelect() {
@@ -701,11 +940,14 @@ $("clear-all").onclick = () => { $("clear-confirm").hidden = false; };
 $("clear-confirm").onclick = async () => { await idbClear(); S.books = []; S.demo = false; refreshAll(); };
 
 /* ---------- wiring ---------- */
+const TABS = ["search", "books", "bm", "lib"];
 function showTab(t) {
-  $("tab-search").setAttribute("aria-selected", t === "search"); $("tab-lib").setAttribute("aria-selected", t === "lib");
-  $("view-search").hidden = t !== "search"; $("view-lib").hidden = t !== "lib";
+  for (const k of TABS) { $("tab-" + k).setAttribute("aria-selected", t === k); $("view-" + k).hidden = t !== k; }
+  $("search-ui").hidden = t !== "search";
 }
 $("tab-search").onclick = () => showTab("search");
+$("tab-books").onclick = () => { showTab("books"); jumpSearch(); };
+$("tab-bm").onclick = () => showTab("bm");
 $("tab-lib").onclick = () => showTab("lib");
 $("go-lib").onclick = () => showTab("lib");
 let deb;
@@ -723,23 +965,25 @@ drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", async e => { e.preventDefault(); drop.classList.remove("over"); importItems(await collectFromDrop([...e.dataTransfer.items])); });
 
 /* ---------- sample passages (shown until real books are loaded) ---------- */
-const DEMO = [
-  { id: "demo/משנה ברכות", name: "משנה ברכות", cat: "דוגמה", src: "txt", locs: ["פרק א › משנה א", "פרק א › משנה ב"], paras: [
-    ["מאימתי קורין את שמע בערבית. משעה שהכהנים נכנסים לאכול בתרומתן, עד סוף האשמורה הראשונה, דברי רבי אליעזר. וחכמים אומרים, עד חצות. רבן גמליאל אומר, עד שיעלה עמוד השחר.", 0, null],
-    ["מאימתי קורין את שמע בשחרית. משיכיר בין תכלת ללבן. רבי אליעזר אומר, בין תכלת לכרתי. וגומרה עד הנץ החמה. רבי יהושע אומר, עד שלש שעות, שכן דרך בני מלכים לעמוד בשלש שעות. הקורא מכאן ואילך לא הפסיד, כאדם הקורא בתורה.", 1, null]] },
-  { id: "demo/רשי על בראשית", name: "רש\"י על בראשית", cat: "דוגמה", src: "txt", locs: ["פרק א › פסוק א"], paras: [
-    ["בראשית - אמר רבי יצחק לא היה צריך להתחיל את התורה אלא מהחודש הזה לכם, שהיא מצוה ראשונה שנצטוו ישראל. ומה טעם פתח בבראשית, משום כח מעשיו הגיד לעמו לתת להם נחלת גוים.", 0, "בראשית"]] },
-  { id: "demo/פרקי אבות", name: "פרקי אבות", cat: "דוגמה", src: "txt", locs: ["פרק א › משנה ב", "פרק א › משנה ג"], paras: [
-    ["שמעון הצדיק היה משירי כנסת הגדולה. הוא היה אומר, על שלשה דברים העולם עומד, על התורה ועל העבודה ועל גמילות חסדים.", 0, null],
-    ["אנטיגנוס איש סוכו קבל משמעון הצדיק. הוא היה אומר, אל תהיו כעבדים המשמשין את הרב על מנת לקבל פרס, אלא הוו כעבדים המשמשין את הרב שלא על מנת לקבל פרס, ויהי מורא שמים עליכם.", 1, null]] },
-  { id: "demo/ליקוטי מוהרן", name: "ליקוטי מוהר\"ן תניינא", cat: "דוגמה", src: "txt", locs: ["תורה כד"], paras: [
-    ["מצוה גדולה להיות בשמחה תמיד, ולהתגבר בכל כחו להרחיק העצבות והמרה שחורה בכל כחו.", 0, null]] }
+const DEMO_SRC = [
+  ["משנה ברכות", ["פרק א", "משנה א",
+    "מאימתי קורין את שמע בערבית. משעה שהכהנים נכנסים לאכול בתרומתן, עד סוף האשמורה הראשונה, דברי רבי אליעזר. וחכמים אומרים, עד חצות. רבן גמליאל אומר, עד שיעלה עמוד השחר.",
+    "משנה ב",
+    "מאימתי קורין את שמע בשחרית. משיכיר בין תכלת ללבן. רבי אליעזר אומר, בין תכלת לכרתי. וגומרה עד הנץ החמה. רבי יהושע אומר, עד שלש שעות, שכן דרך בני מלכים לעמוד בשלש שעות. הקורא מכאן ואילך לא הפסיד, כאדם הקורא בתורה."]],
+  ["רש\"י על בראשית", ["פרק א", "פסוק א",
+    "בראשית - אמר רבי יצחק לא היה צריך להתחיל את התורה אלא מהחודש הזה לכם, שהיא מצוה ראשונה שנצטוו ישראל. ומה טעם פתח בבראשית, משום כח מעשיו הגיד לעמו לתת להם נחלת גוים."]],
+  ["פרקי אבות", ["פרק א", "משנה ב",
+    "שמעון הצדיק היה משירי כנסת הגדולה. הוא היה אומר, על שלשה דברים העולם עומד, על התורה ועל העבודה ועל גמילות חסדים.",
+    "משנה ג",
+    "אנטיגנוס איש סוכו קבל משמעון הצדיק. הוא היה אומר, אל תהיו כעבדים המשמשין את הרב על מנת לקבל פרס, אלא הוו כעבדים המשמשין את הרב שלא על מנת לקבל פרס, ויהי מורא שמים עליכם."]],
+  ["ליקוטי מוהר\"ן", ["חלק ב", "תורה כד",
+    "מצוה גדולה להיות בשמחה תמיד, ולהתגבר בכל כחו להרחיק העצבות והמרה שחורה בכל כחו."]]
 ];
-
+const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + name, name, cat: "דוגמה", src: "txt", ...parseLines(lines) }));
 (async function init() {
   const saved = await idbAll();
   if (saved && saved.length) { S.books = saved.map(prepare); S.demo = false; }
-  else { S.books = DEMO.map(b => prepare(structuredClone(b))); S.demo = true; $("q").value = "קורין את שמע"; }
+  else { S.books = demoBooks(); S.demo = true; $("q").value = "קורין את שמע"; }
   refreshAll();
 })();
 </script>
