@@ -1,14 +1,14 @@
 {
-  "name": "אוצר ספרי הקודש",
-  "short_name": "ספרי קודש",
+  "name": "אוצר ספרי קודש",
+  "short_name": "אוצר ספרי קודש",
   "description": "חיפוש בספרי הקודש שלך לפי מילים ואותיות",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#24406b",
-  "theme_color": "#24406b",
+  "background_color": "#15295a",
+  "theme_color": "#15295a",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
