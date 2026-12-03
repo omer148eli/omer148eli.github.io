@@ -297,6 +297,7 @@ details.folder > summary:hover { background: var(--bg); }
     <div class="lib-head">
       <strong id="lib-count"></strong>
       <span style="flex:1"></span>
+      <label id="group-wrap" style="display:flex;align-items:center;gap:6px;font-size:.95em;cursor:pointer" hidden><input type="checkbox" id="group-tr" checked> קבץ לפי מסכת</label>
       <button class="btn danger" id="clear-all" hidden>מחק את כל הספרייה</button>
       <button class="btn danger" id="clear-confirm" hidden>כן, למחוק הכל</button>
     </div>
@@ -340,7 +341,7 @@ function termSrc(t, whole) {
 
 /* ---------- state ---------- */
 const S = { books: [], demo: true, results: [], shown: 0, filterBook: "", q: null };
-const UI = { tab: "search", toc: null, ready: false, open: new Set() };
+const UI = { tab: "search", toc: null, ready: false, open: new Set(), group: true };
 const $ = id => document.getElementById(id);
 
 /* ---------- storage (IndexedDB, optional) ---------- */
@@ -911,7 +912,7 @@ function renderBookIndex(box) {
   S.jumpFirst = null;
   if (!S.books.length) { box.innerHTML = '<p class="empty">אין עדיין ספרים. טען אותם בלשונית "הספרייה".</p>'; return; }
   const tree = document.createElement("div"); tree.className = "ftree"; box.append(tree);
-  renderFolder(tree, folderTree(S.books), { view: "books", listClass: "jlist", bookRow: b => {
+  renderFolder(tree, folderTree(S.books, UI.group), { view: "books", listClass: "jlist", bookRow: b => {
     const li = document.createElement("li"); const bt = document.createElement("button");
     const nb = document.createElement("span"); nb.className = "jb"; nb.textContent = b.name;
     bt.append(nb); bt.onclick = () => showTOC(b); li.append(bt); return li;
@@ -919,7 +920,7 @@ function renderBookIndex(box) {
 }
 
 /* ---------- folders ---------- */
-function folderTree(books) {
+function folderTree(books, group) {
   const mk = (name, path) => ({ name, path, kids: new Map(), books: [], count: 0 });
   const root = mk("", []);
   for (const b of books) {
@@ -927,7 +928,29 @@ function folderTree(books) {
     for (const f of effPath(b)) { if (!n.kids.has(f)) n.kids.set(f, mk(f, [...n.path, f])); n = n.kids.get(f); n.count++; }
     n.books.push(b);
   }
+  if (group) groupTractates(root, false);
   return root;
+}
+// Display only: inside a Mishnah folder, files of the same tractate are shown together in a tractate folder. Nothing is moved.
+function tractateOf(name) {
+  const segs = name.replace(/\([^)]*\)/g, " ").split(/\s+[-–]\s+|\s*[-–]\s*(?=\S)/).map(x => x.replace(/["'״׳]/g, "").trim()).filter(Boolean);
+  for (let seg of segs) {
+    seg = seg.split(/\s+/).filter(w => !/^(?:משנה|משניות|מסכת|מס)$/.test(w)).join(" ");
+    if (seg) return seg;
+  }
+  return "";
+}
+function groupTractates(n, inMishna) {
+  const here = inMishna || /משנ/.test(n.name);
+  for (const k of n.kids.values()) groupTractates(k, here);
+  if (!here || n.books.length < 2) return;
+  const by = new Map();
+  for (const b of n.books) { const t = tractateOf(b.name); if (!t) continue; if (!by.has(t)) by.set(t, []); by.get(t).push(b); }
+  for (const [t, list] of by) {
+    if (list.length < 2 || n.kids.has(t)) continue;
+    n.kids.set(t, { name: t, path: [...n.path, t], kids: new Map(), books: list, count: list.length, virt: true });
+    n.books = n.books.filter(b => !list.includes(b));
+  }
 }
 const pathKey = p => p.join("\u0001");
 const FOLDER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -941,7 +964,7 @@ function renderFolder(el, node, o) {
     const l = document.createElement("span"); l.className = "fname"; l.textContent = k.name;
     const c = document.createElement("span"); c.className = "fcount"; c.textContent = k.count === 1 ? "ספר אחד" : k.count.toLocaleString("he") + " ספרים";
     s.append(ic, l, c);
-    if (o.folderTools) o.folderTools(s, k, l);
+    if (o.folderTools && !k.virt) o.folderTools(s, k, l);
     const box = document.createElement("div"); box.className = "fkids";
     d.append(s, box);
     const fill = () => { if (!box.childElementCount) renderFolder(box, k, o); };
@@ -1073,10 +1096,12 @@ function refreshAll() {
   fillBookSelect();
   $("lib-count").textContent = real ? `${real.toLocaleString("he")} ספרים · ${paras.toLocaleString("he")} פסקאות` : "עדיין לא נטענו ספרים";
   $("clear-all").hidden = !real; $("clear-confirm").hidden = true;
+  $("group-wrap").hidden = !S.books.some(b => effPath(b).some(f => /משנ/.test(f)));
+  $("group-tr").checked = UI.group;
   const ll = $("lib-list"); ll.textContent = "";
   if (real) {
     const tree = document.createElement("div"); tree.className = "ftree"; ll.append(tree);
-    renderFolder(tree, folderTree(S.books), { view: "lib", listClass: "book-list", folderTools: libFolderTools, bookRow: b => {
+    renderFolder(tree, folderTree(S.books, UI.group), { view: "lib", listClass: "book-list", folderTools: libFolderTools, bookRow: b => {
       const li = document.createElement("li");
       const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.name; nm.onclick = () => openReader(b, 0, false);
       const mt = document.createElement("span"); mt.className = "meta"; mt.textContent = `${b.src.toUpperCase()} · ${b.paras.length.toLocaleString("he")} פסקאות`;
@@ -1145,6 +1170,7 @@ drop.addEventListener("drop", async e => { e.preventDefault(); drop.classList.re
 
 /* ---------- remember the screen: the phone may close the app in the background, so it reopens where it was ---------- */
 const STK = "sifrei-kodesh-state";
+$("group-tr").addEventListener("change", e => { UI.group = e.target.checked; refreshAll(); if (UI.tab === "books" && !UI.toc) jumpSearch(); saveSoon(); });
 function readerTop() {
   const body = $("r-body"); const top = body.getBoundingClientRect().top;
   for (const el of body.querySelectorAll("[data-i]")) if (el.getBoundingClientRect().bottom > top + 8) return +el.dataset.i;
@@ -1153,7 +1179,7 @@ function readerTop() {
 function saveState() {
   if (!UI.ready) return;
   const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, cat: $("cat").value, book: $("book").value,
-    filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc, open: [...UI.open].slice(0, 300),
+    filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc, group: UI.group, open: [...UI.open].slice(0, 300),
     reader: $("sheet").hidden || !R.b ? null : { book: R.b.id, hit: R.hit, search: !!R.re, top: readerTop(), from: R.from, to: R.to } };
   try { localStorage.setItem(STK, JSON.stringify(st)); } catch (e) {}
 }
@@ -1218,6 +1244,7 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
   else { S.books = demoBooks(); S.demo = true; $("q").value = "קורין את שמע"; }
   const st = loadState();
   if (st && Array.isArray(st.open)) UI.open = new Set(st.open);
+  if (st && st.group === false) UI.group = false;
   if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("jq").value = st.jq || ""; }
   refreshAll();
   if (st) { try { await restoreState(st); } catch (e) { console.warn("restore", e); } }
