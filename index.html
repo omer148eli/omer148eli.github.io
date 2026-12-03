@@ -570,8 +570,10 @@ function bookInfo(path) {
   const dirs = parts.map(d => d.replace(/\s+(word|pdf|txt)$/i, "").trim());
   // the first folder is the root that was picked ("ספרי קודש"); the next one is the subject
   let cat = dirs.length >= 2 ? dirs[1] : (dirs[0] || "כללי"); // also part of the book's id, kept as before
-  // folder path as in Drive, below the folder that was picked; "X word" / "X pdf" folders only split formats, so they are left out
-  const raw = parts.length >= 2 ? parts.slice(1) : parts;
+  // folder path as in Drive. The picked folder is kept as the top folder (e.g. "משניות" › "זרעים"), except the whole
+  // library folder "ספרי קודש", whose subfolders become the top folders. "X word" / "X pdf" folders only split formats.
+  const isLibraryRoot = parts.length >= 2 && /ספרי\s*קודש/.test(parts[0]);
+  const raw = isLibraryRoot ? parts.slice(1) : parts;
   let folders = raw.map(d => d.trim()).filter(d => d && !/^(?:.*\s)?(?:word|pdf|txt)$/i.test(d));
   if (!folders.length) folders = [cat];
   return { name, cat, path: folders };
