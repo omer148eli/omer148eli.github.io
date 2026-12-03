@@ -183,6 +183,7 @@ details.folder > summary:hover .ficon { color: var(--flame); }
 .move label { font-size: 14px; color: var(--muted); }
 .move select, .move input { font: inherit; width: 100%; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .move-btns { display: flex; gap: 8px; }
+div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; margin: 2px 0 6px; }
 
 /* books, table of contents, bookmarks */
 .search-ui { display: grid; gap: 16px; }
@@ -332,6 +333,7 @@ details.folder > summary:hover .ficon { color: var(--flame); }
       <button class="btn danger" id="clear-all" hidden>מחק את כל הספרייה</button>
       <button class="btn danger" id="clear-confirm" hidden>כן, למחוק הכל</button>
     </div>
+    <div class="notice" id="mishna-offer" hidden><span id="mishna-offer-txt"></span><span class="move-btns"><button class="btn primary" id="mishna-yes">כן, להעביר</button><button class="btn" id="mishna-no">לא, תודה</button></span></div>
     <div id="lib-list"></div>
   </div>
 </main>
@@ -1074,7 +1076,53 @@ function libFolderTools(s, k, l) {
     no.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); save(false); };
     inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); save(true); } else if (ev.key === "Escape") save(false); };
   };
-  s.append(ed);
+  const mv = document.createElement("button"); mv.className = "x"; mv.textContent = "⇦"; mv.title = "העבר תיקייה"; mv.setAttribute("aria-label", "העבר את התיקייה " + k.name + " לתיקייה אחרת");
+  mv.onclick = e => { e.preventDefault(); e.stopPropagation(); moveFolderPanel(s.parentElement, k); };
+  s.append(ed, mv);
+}
+const inPath = (p, pre) => p.length >= pre.length && pathKey(p.slice(0, pre.length)) === pathKey(pre);
+async function moveFolder(from, target) {
+  for (const b of S.books) { const p = effPath(b); if (inPath(p, from)) await setBookPath(b, [...target, ...p.slice(from.length - 1)]); }
+}
+// Move panel under a folder: the reader picks where the folder goes; nothing moves until they press "העבר".
+function moveFolderPanel(det, k) {
+  const nx = det.nextElementSibling; if (nx && nx.classList.contains("fmove")) { nx.remove(); return; }
+  const pnl = document.createElement("div"); pnl.className = "move fmove";
+  const lb = document.createElement("label"); lb.textContent = "להעביר את התיקייה \"" + k.name + "\" עם כל הספרים שבה אל:";
+  const sel = document.createElement("select"); sel.id = "fmove-" + pathKey(k.path);
+  sel.add(new Option("(רמה ראשית, בלי תיקייה מעליה)", "[]"));
+  for (const f of allFolders()) if (!inPath(f, k.path)) sel.add(new Option(f.join(" › "), JSON.stringify(f)));
+  sel.value = JSON.stringify(k.path.slice(0, -1));
+  const nf = document.createElement("input"); nf.id = "fmovenew-" + pathKey(k.path); nf.placeholder = "או: שם של תיקייה חדשה (למשל משניות)";
+  const row = document.createElement("div"); row.className = "move-btns";
+  const go = document.createElement("button"); go.className = "btn primary"; go.textContent = "העבר";
+  const cancel = document.createElement("button"); cancel.className = "btn"; cancel.textContent = "ביטול";
+  cancel.onclick = () => pnl.remove();
+  go.onclick = async () => {
+    let target = JSON.parse(sel.value); const extra = nf.value.trim().replace(/[›\/]+/g, " ").trim();
+    if (extra) target = [...target, extra];
+    if (pathKey(target) === pathKey(k.path.slice(0, -1))) { pnl.remove(); return; }
+    await moveFolder(k.path, target); openFolders([...target, k.name]);
+    toast("התיקייה הועברה ל" + (target.length ? target.join(" › ") : "רמה הראשית")); refreshAll();
+  };
+  row.append(go, cancel); pnl.append(lb, sel, nf, row);
+  det.after(pnl); sel.focus();
+}
+// One-tap offer: Mishnah orders sitting at the top level can go together into "משניות". Only on the reader's "כן".
+const SEDARIM = ["זרעים", "מועד", "נשים", "נזיקין", "קודשים", "קדשים", "טהרות"];
+const OFFER_K = "sifrei-kodesh-mishna-offer";
+function mishnaOffer() {
+  const box = $("mishna-offer");
+  const tops = [...new Set(S.books.map(b => effPath(b)).filter(p => p.length && SEDARIM.includes(p[0])).map(p => p[0]))];
+  let off = false; try { off = localStorage.getItem(OFFER_K) === "no"; } catch (e) {}
+  box.hidden = S.demo || off || tops.length < 2;
+  if (box.hidden) return;
+  $("mishna-offer-txt").textContent = "להכניס את סדרי המשנה (" + tops.join(", ") + ") לתיקייה אחת בשם \"משניות\"?";
+  $("mishna-yes").onclick = async () => {
+    for (const t of tops) await moveFolder([t], ["משניות"]);
+    openFolders(["משניות"]); toast("סדרי המשנה הועברו לתיקייה משניות"); refreshAll();
+  };
+  $("mishna-no").onclick = () => { try { localStorage.setItem(OFFER_K, "no"); } catch (e) {} box.hidden = true; };
 }
 function showTOC(b) {
   UI.toc = b.id;
@@ -1129,6 +1177,7 @@ function refreshAll() {
   $("clear-all").hidden = !real; $("clear-confirm").hidden = true;
   $("group-wrap").hidden = !S.books.some(b => effPath(b).some(f => /משנ/.test(f)));
   $("group-tr").checked = UI.group;
+  mishnaOffer();
   const ll = $("lib-list"); ll.textContent = "";
   if (real) {
     const tree = document.createElement("div"); tree.className = "ftree"; ll.append(tree);
