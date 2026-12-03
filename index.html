@@ -345,14 +345,30 @@ async function idbTx(mode, fn) {
     });
   } catch (e) { console.warn("storage", e); return undefined; }
 }
-const idbPut = b => idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, src: b.src, locs: b.locs, paras: b.paras }));
+const IDX_VER = 2;
+const idbPut = b => idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, src: b.src, locs: b.locs, paras: b.paras,
+  ix: IDX_VER, nb: b.nb, off: b.off, db: b.db, doff: b.doff }));
 const idbAll = () => idbTx("readonly", st => st.getAll());
 const idbDel = id => idbTx("readwrite", st => st.delete(id));
 const idbClear = () => idbTx("readwrite", st => st.clear());
 
+// Search index: all paragraphs of a book, normalized, joined into one long string, with the start offset of each
+// paragraph. Searching is then a native indexOf over one string instead of a loop over every paragraph.
+// Built once when a book is added and saved with it, so opening the app does not redo the work.
+function joinIndex(parts) {
+  const off = new Int32Array(parts.length + 1); let pos = 0;
+  for (let i = 0; i < parts.length; i++) { off[i] = pos; pos += parts[i].length + 1; }
+  off[parts.length] = pos;
+  return [parts.join("\n"), off];
+}
+function buildIndex(b) {
+  [b.nb, b.off] = joinIndex(b.paras.map(p => norm(p[0])));
+  [b.db, b.doff] = joinIndex(b.paras.map(p => p[2] ? norm(p[2]) : ""));
+  b.ix = IDX_VER;
+}
+function hasIndex(b) { return b.ix === IDX_VER && typeof b.nb === "string" && b.off && b.off.length === b.paras.length + 1; }
 function prepare(b) {
-  b.n = b.paras.map(p => norm(p[0]));
-  b.dn = b.paras.map(p => p[2] ? norm(p[2]) : null);
+  if (!hasIndex(b)) buildIndex(b);
   b.nn = norm(b.name);
   b.heads = null;
   return b;
@@ -615,7 +631,28 @@ function parseQuery(q) {
   for (const t of terms) t.n = norm(t.raw).trim();
   return terms.filter(t => t.n);
 }
-function runSearch() {
+function findIn(blob, off, pk, nk, cb) {
+  let anchor = pk[0];
+  for (const k of pk) if (k.length > anchor.length) anchor = k;
+  const last = off.length - 2;
+  let pos = 0, at;
+  while ((at = blob.indexOf(anchor, pos)) >= 0) {
+    let lo = 0, hi = last;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (off[mid] <= at) lo = mid; else hi = mid - 1; }
+    const end = off[lo + 1] - 1;
+    let ok = true;
+    if (pk.length > 1 || nk.length) {
+      const s = blob.substring(off[lo], end);
+      for (const k of pk) if (k !== anchor && s.indexOf(k) < 0) { ok = false; break; }
+      if (ok) for (const k of nk) if (s.indexOf(k) >= 0) { ok = false; break; }
+    }
+    if (ok) cb(lo);
+    pos = end + 1;
+  }
+}
+let searchGen = 0;
+async function runSearch() {
+  const gen = ++searchGen;
   const raw = $("q").value.trim();
   const whole = $("whole").checked, scope = $("scope").value, cat = $("cat").value, bookSel = $("book").value;
   const terms = parseQuery(raw);
@@ -626,23 +663,25 @@ function runSearch() {
   const pk = pos.map(keys), nk = neg.map(keys);
   const t0 = performance.now();
   const hits = [];
+  const bookHits = S.books.filter(b => pk.every(k => b.nn.indexOf(k) >= 0));
+  S.q = { pos, whole, ms: 0, bookHits, running: true, re: new RegExp(pos.map(t => termSrc(t.n, whole)).join("|"), "gi") };
+  S.results = hits;
+  let painted = false, slice = performance.now();
   for (const b of S.books) {
     if (cat && b.cat !== cat) continue;
     if (bookSel && b.id !== bookSel) continue;
-    const arr = scope === "dh" ? b.dn : b.n;
-    for (let i = 0; i < arr.length; i++) {
-      const s = arr[i]; if (!s) continue;
-      let ok = true;
-      for (const k of pk) if (s.indexOf(k) < 0) { ok = false; break; }
-      if (!ok) continue;
-      for (const k of nk) if (s.indexOf(k) >= 0) { ok = false; break; }
-      if (ok) hits.push([b, i]);
+    if (scope === "dh") findIn(b.db, b.doff, pk, nk, i => hits.push([b, i]));
+    else findIn(b.nb, b.off, pk, nk, i => hits.push([b, i]));
+    if (performance.now() - slice > 16) {
+      if (!painted && hits.length >= 20) { renderResults(); painted = true; } else if (painted) renderSummary();
+      await tick();
+      if (gen !== searchGen) return;
+      slice = performance.now();
     }
   }
-  const bookHits = S.books.filter(b => pk.every(k => b.nn.indexOf(k) >= 0));
-  S.q = { pos, whole, ms: performance.now() - t0, bookHits, re: new RegExp(pos.map(t => termSrc(t.n, whole)).join("|"), "gi") };
-  S.results = hits;
-  renderResults();
+  if (gen !== searchGen) return;
+  S.q.running = false; S.q.ms = performance.now() - t0;
+  if (painted) { renderSummary(); $("more").hidden = S.shown >= S.list.length; } else renderResults();
 }
 
 function highlightInto(el, text, re) {
@@ -680,10 +719,16 @@ function renderResults() {
       const c = document.createElement("button"); c.className = "chip"; c.textContent = b.name; c.onclick = () => openReader(b, 0, false); bf.append(c);
     }
   }
-  const list = S.filterBook ? S.results.filter(([b]) => b.id === S.filterBook) : S.results;
-  const sum = $("summary");
+  renderSummary();
+  S.list = S.filterBook ? S.results.filter(([b]) => b.id === S.filterBook) : S.results;
+  S.shown = 0; appendResults();
+}
+function renderSummary() {
+  const sum = $("summary"); sum.textContent = "";
   const n = document.createElement("span");
-  n.textContent = S.results.length ? `${S.results.length.toLocaleString("he")} תוצאות (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים או בטל \"מילה שלמה\".";
+  const cnt = S.results.length.toLocaleString("he");
+  n.textContent = S.q.running ? `מחפש… ${cnt} תוצאות עד עכשיו`
+    : S.results.length ? `${cnt} תוצאות (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים או בטל \"מילה שלמה\".";
   sum.append(n);
   const counts = new Map();
   for (const [b] of S.results) counts.set(b, (counts.get(b) || 0) + 1);
@@ -695,7 +740,6 @@ function renderResults() {
       sum.append(ch);
     });
   }
-  S.list = list; S.shown = 0; appendResults();
 }
 function appendResults() {
   const ol = $("results"); const re = S.q.re;
@@ -981,8 +1025,18 @@ const DEMO_SRC = [
 ];
 const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + name, name, cat: "דוגמה", src: "txt", ...parseLines(lines) }));
 (async function init() {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  $("summary").textContent = "טוען את הספרייה…";
   const saved = await idbAll();
-  if (saved && saved.length) { S.books = saved.map(prepare); S.demo = false; }
+  if (saved && saved.length) {
+    const upgrade = saved.filter(b => !hasIndex(b));
+    S.books = []; S.demo = false;
+    for (let k = 0; k < saved.length; k++) {
+      S.books.push(prepare(saved[k]));
+      if (k % 5 === 4) { $("summary").textContent = `טוען את הספרייה… ${k + 1} / ${saved.length}`; await tick(); }
+    }
+    if (upgrade.length) (async () => { for (const b of upgrade) { await idbPut(b); await tick(); } })();
+  }
   else { S.books = demoBooks(); S.demo = true; $("q").value = "קורין את שמע"; }
   refreshAll();
 })();
