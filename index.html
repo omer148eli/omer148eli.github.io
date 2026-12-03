@@ -319,6 +319,7 @@ function termSrc(t, whole) {
 
 /* ---------- state ---------- */
 const S = { books: [], demo: true, results: [], shown: 0, filterBook: "", q: null };
+const UI = { tab: "search", toc: null, ready: false };
 const $ = id => document.getElementById(id);
 
 /* ---------- storage (IndexedDB, optional) ---------- */
@@ -781,12 +782,12 @@ function renderReader(scroll) {
   let lastLoc = null, hitEl = null;
   for (let i = R.from; i < R.to; i++) {
     const p = b.paras[i]; const loc = b.locs[p[1]] || "";
-    if (p[3]) { const h = document.createElement("div"); h.className = "locline" + (i === R.hit ? " hit" : ""); h.textContent = p[0]; body.append(h); lastLoc = null; if (i === R.hit) hitEl = h; continue; }
+    if (p[3]) { const h = document.createElement("div"); h.className = "locline" + (i === R.hit ? " hit" : ""); h.textContent = p[0]; h.dataset.i = i; body.append(h); lastLoc = null; if (i === R.hit) hitEl = h; continue; }
     if (loc !== lastLoc && loc && (i === R.from || b.src === "pdf")) { const h = document.createElement("div"); h.className = "locline"; h.textContent = loc; body.append(h); }
     lastLoc = loc;
     const el = document.createElement("p"); el.className = "p" + (i === R.hit ? " hit" : "");
     if (re) highlightInto(el, p[0], re); else el.textContent = p[0];
-    const row = document.createElement("div"); row.className = "prow";
+    const row = document.createElement("div"); row.className = "prow"; row.dataset.i = i;
     row.append(el, bmButton(b, i)); body.append(row); if (i === R.hit) hitEl = el;
   }
   if (R.to < b.paras.length) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "המשך לקרוא"; bt.onclick = () => { R.to = Math.min(b.paras.length, R.to + 60); renderReader(false); }; nv.append(bt); body.append(nv); }
@@ -848,6 +849,7 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = fals
 /* ---------- books: jump to a place, table of contents ---------- */
 function scoreHay(h, toks) { let s = 0; for (const t of toks) if (t.length <= 2 ? h.includes(" " + t + " ") : h.includes(t)) s++; return s; }
 function jumpSearch() {
+  UI.toc = null;
   $("toc-view").hidden = true; $("jump-view").hidden = false;
   const box = $("jlist"); box.textContent = "";
   const toks = norm($("jq").value).trim().split(" ").filter(Boolean);
@@ -889,6 +891,7 @@ function renderBookIndex(box) {
   }
 }
 function showTOC(b) {
+  UI.toc = b.id;
   showTab("books"); $("jump-view").hidden = true; $("toc-view").hidden = false;
   $("toc-title").textContent = b.name; $("toc-start").onclick = () => openReader(b, 0, false);
   const hs = headsOf(b); const root = { kids: [] }; const st = [{ lvl: 0, node: root }];
@@ -986,6 +989,7 @@ $("clear-confirm").onclick = async () => { await idbClear(); S.books = []; S.dem
 /* ---------- wiring ---------- */
 const TABS = ["search", "books", "bm", "lib"];
 function showTab(t) {
+  UI.tab = t;
   for (const k of TABS) { $("tab-" + k).setAttribute("aria-selected", t === k); $("view-" + k).hidden = t !== k; }
   $("search-ui").hidden = t !== "search";
 }
@@ -1007,6 +1011,49 @@ const drop = $("drop");
 drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", async e => { e.preventDefault(); drop.classList.remove("over"); importItems(await collectFromDrop([...e.dataTransfer.items])); });
+
+/* ---------- remember the screen: the phone may close the app in the background, so it reopens where it was ---------- */
+const STK = "sifrei-kodesh-state";
+function readerTop() {
+  const body = $("r-body"); const top = body.getBoundingClientRect().top;
+  for (const el of body.querySelectorAll("[data-i]")) if (el.getBoundingClientRect().bottom > top + 8) return +el.dataset.i;
+  return R.hit >= 0 ? R.hit : R.from;
+}
+function saveState() {
+  if (!UI.ready) return;
+  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, cat: $("cat").value, book: $("book").value,
+    filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc,
+    reader: $("sheet").hidden || !R.b ? null : { book: R.b.id, hit: R.hit, search: !!R.re, top: readerTop(), from: R.from, to: R.to } };
+  try { localStorage.setItem(STK, JSON.stringify(st)); } catch (e) {}
+}
+let saveT;
+const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(saveState, 300); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveState(); });
+window.addEventListener("pagehide", saveState);
+window.addEventListener("scroll", saveSoon, { passive: true });
+$("r-body").addEventListener("scroll", saveSoon, { passive: true });
+for (const ev of ["input", "change", "click", "keydown"]) document.addEventListener(ev, saveSoon);
+function loadState() { try { return JSON.parse(localStorage.getItem(STK) || "null"); } catch (e) { return null; } }
+async function restoreState(st) {
+  const sel = (id, v) => { const el = $(id); if (v && [...el.options].some(o => o.value === v)) el.value = v; };
+  sel("cat", st.cat); fillBookSelect(); sel("book", st.book);
+  await runSearch();
+  if (st.filterBook && S.results.some(([b]) => b.id === st.filterBook)) { S.filterBook = st.filterBook; renderResults(); }
+  while (S.q && S.list && S.shown < (st.shown || 0) && S.shown < S.list.length) appendResults();
+  const tab = TABS.includes(st.tab) ? st.tab : "search";
+  showTab(tab);
+  if (tab === "books") { const tb = st.toc && S.books.find(b => b.id === st.toc); if (tb) showTOC(tb); else jumpSearch(); }
+  requestAnimationFrame(() => window.scrollTo(0, st.y || 0));
+  const r = st.reader; const rb = r && S.books.find(b => b.id === r.book);
+  if (rb && rb.paras.length) {
+    const n = rb.paras.length, top = Math.min(Math.max(0, r.top | 0), n - 1);
+    const hit = r.hit >= 0 && r.hit < n ? r.hit : -1;
+    openReader(rb, hit >= 0 ? hit : top, hit < 0 ? false : (r.search && S.q ? true : "goto"));
+    R.from = Math.min(Math.max(0, r.from | 0), top); R.to = Math.min(n, Math.max(r.to | 0, top + 40));
+    renderReader(false);
+    const el = $("r-body").querySelector(`[data-i="${top}"]`); if (el) el.scrollIntoView({ block: "start" });
+  }
+}
 
 /* ---------- sample passages (shown until real books are loaded) ---------- */
 const DEMO_SRC = [
@@ -1038,7 +1085,11 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
     if (upgrade.length) (async () => { for (const b of upgrade) { await idbPut(b); await tick(); } })();
   }
   else { S.books = demoBooks(); S.demo = true; $("q").value = "קורין את שמע"; }
+  const st = loadState();
+  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("jq").value = st.jq || ""; }
   refreshAll();
+  if (st) { try { await restoreState(st); } catch (e) { console.warn("restore", e); } }
+  UI.ready = true;
 })();
 </script>
 <script>
