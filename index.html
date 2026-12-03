@@ -187,6 +187,7 @@ details.folder > summary:hover .ficon { color: var(--flame); }
 .share-box h2 { margin: 0; font-family: var(--f-display); font-size: 20px; }
 .share-box p { margin: 0; color: var(--muted); font-size: 15px; }
 .share-box .row { display: flex; gap: 8px; flex-wrap: wrap; }
+#export-save { justify-self: start; font-size: 17px; padding: 10px 22px; }
 div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; margin: 2px 0 6px; }
 
 /* books, table of contents, bookmarks */
@@ -327,13 +328,14 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
     </div>
     <div class="share-box" id="share-box">
       <h2>שיתוף וגיבוי של הספרייה</h2>
-      <p>ייצוא יוצר קובץ אחד עם כל הספרים והתיקיות כמו שסידרת. שלח אותו לחבר (וואטסאפ, מייל, דרייב), והוא לוחץ "ייבוא ספרייה" באפליקציה שלו. הקובץ משמש גם כגיבוי, וגם להעברה למחשב.</p>
+      <p>ייצוא שומר את כל הספרים והתיקיות כמו שסידרת בקבצים בתיקיית ההורדות (ספרייה גדולה מתחלקת לכמה חלקים). שלח אותם לחבר (וואטסאפ, מייל, דרייב), והוא לוחץ "ייבוא ספרייה" ובוחר את כולם יחד. הקובץ משמש גם כגיבוי, וגם להעברה למחשב.</p>
       <label class="hint" style="opacity:1;color:var(--muted)"><input type="checkbox" id="exp-bm"> לכלול גם את הסימניות שלי</label>
       <div class="row">
         <button class="btn primary" id="export-lib">ייצוא ספרייה</button>
         <label class="btn" for="import-lib">ייבוא ספרייה</label>
-        <input type="file" id="import-lib" accept=".zip,application/zip" hidden>
+        <input type="file" id="import-lib" accept=".zip,application/zip" multiple hidden>
       </div>
+      <button class="btn primary" id="export-save" hidden></button>
       <a id="export-dl" hidden></a>
     </div>
     <div class="progress" id="progress" hidden>
@@ -703,34 +705,61 @@ async function importItems(list) {
 }
 /* ---------- share / backup: the whole library as one file ---------- */
 const LIB_MANIFEST = "otzar-sifrei-kodesh.json";
+// Exported in parts of a few MB each, so a phone never holds the whole library twice in memory.
+// Each part is saved by its own tap on "שמור חלק"; the next part is built only after that.
+const PART_CHARS = 6e6;
+let EXP = null;
+function exportPlan() {
+  const parts = []; let cur = [], size = 0;
+  for (const b of S.books) {
+    let n = 200; for (const p of b.paras) n += p[0].length + 12;
+    if (cur.length && size + n > PART_CHARS) { parts.push(cur); cur = []; size = 0; }
+    cur.push(b); size += n;
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
 async function exportLibrary() {
   if (S.demo || !S.books.length) { toast("אין עדיין ספרים לייצא"); return; }
-  if (importing) return; importing = true;
-  $("progress").hidden = false; $("prog-title").textContent = "מכין קובץ ספרייה…"; $("prog-now").textContent = "";
+  if (importing) return;
+  const d = new Date();
+  EXP = { parts: exportPlan(), i: 0, withBM: $("exp-bm").checked, stamp: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` };
+  $("export-lib").disabled = true;
+  await buildPart();
+}
+async function buildPart() {
+  const E = EXP, n = E.parts.length, i = E.i;
+  importing = true;
+  $("progress").hidden = false; $("prog-now").textContent = "";
+  $("prog-title").textContent = n > 1 ? `מכין חלק ${i + 1} מתוך ${n}…` : "מכין קובץ ספרייה…";
+  const save = $("export-save"); save.hidden = true;
   try {
-    const z = new JSZip(); const withBM = $("exp-bm").checked;
-    z.file(LIB_MANIFEST, JSON.stringify({ app: "אוצר ספרי קודש", v: 1, at: new Date().toISOString(), books: S.books.length, bookmarks: withBM }));
-    S.books.forEach((b, i) => z.file("books/" + String(i).padStart(5, "0") + ".json",
+    const z = new JSZip();
+    z.file(LIB_MANIFEST, JSON.stringify({ app: "אוצר ספרי קודש", v: 1, at: new Date().toISOString(), part: i + 1, parts: n, bookmarks: E.withBM && i === 0 }));
+    E.parts[i].forEach((b, k) => z.file("books/" + String(k).padStart(5, "0") + ".json",
       JSON.stringify({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b.upath, src: b.src, locs: b.locs, paras: b.paras })));
-    if (withBM) z.file("bookmarks.json", JSON.stringify(BM));
-    const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } },
+    if (E.withBM && i === 0) z.file("bookmarks.json", JSON.stringify(BM));
+    const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 }, streamFiles: true },
       m => setProgress(Math.round(m.percent) + "%", m.percent / 100));
-    const d = new Date(), name = `otzar-sifrei-kodesh-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.zip`;
-    const file = new File([blob], name, { type: "application/zip" });
-    const mb = (blob.size / 1048576).toFixed(1);
-    $("prog-title").textContent = `הקובץ מוכן: ${S.books.length.toLocaleString("he")} ספרים, ${mb} MB`;
+    const name = n > 1 ? `otzar-sifrei-kodesh-${E.stamp}-part${i + 1}of${n}.zip` : `otzar-sifrei-kodesh-${E.stamp}.zip`;
+    const url = URL.createObjectURL(blob);
     setProgress("", 1);
-    let shared = false;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: "אוצר ספרי קודש", text: "הספרייה שלי מאוצר ספרי קודש. לפתוח באפליקציה: https://omer148eli.github.io ← הספרייה ← ייבוא ספרייה" }); shared = true; }
-      catch (e) { if (e && e.name === "AbortError") shared = true; }
-    }
-    if (!shared) {
-      const a = $("export-dl"); if (a.href) URL.revokeObjectURL(a.href);
-      a.href = URL.createObjectURL(blob); a.download = name; a.click();
-      $("prog-now").textContent = "הקובץ נשמר בהורדות: " + name;
-    }
-  } catch (e) { $("prog-title").textContent = "הייצוא נכשל"; $("prog-now").textContent = e.message || String(e); }
+    $("prog-title").textContent = (n > 1 ? `חלק ${i + 1} מתוך ${n} מוכן` : "הקובץ מוכן") + ` (${E.parts[i].length.toLocaleString("he")} ספרים, ${(blob.size / 1048576).toFixed(1)} MB). לחץ "שמור".`;
+    save.textContent = n > 1 ? `שמור חלק ${i + 1} מתוך ${n}` : "שמור את הקובץ"; save.hidden = false;
+    save.onclick = async () => {
+      const a = $("export-dl"); a.href = url; a.download = name; a.click();
+      save.hidden = true; setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (i + 1 < n) { E.i++; await tick(); buildPart(); }
+      else {
+        $("prog-title").textContent = n > 1 ? `נשמרו ${n} קבצים בתיקיית ההורדות` : "הקובץ נשמר בתיקיית ההורדות";
+        $("prog-now").textContent = n > 1 ? "שלח את כל הקבצים לחבר. בייבוא בוחרים את כולם יחד." : name;
+        EXP = null; $("export-lib").disabled = false;
+      }
+    };
+  } catch (e) {
+    $("prog-title").textContent = "הייצוא נכשל"; $("prog-now").textContent = (e && (e.name + ": " + e.message)) || String(e);
+    EXP = null; $("export-lib").disabled = false;
+  }
   importing = false;
 }
 async function importLibraryZip(z) {
