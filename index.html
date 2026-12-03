@@ -183,6 +183,10 @@ details.folder > summary:hover .ficon { color: var(--flame); }
 .move label { font-size: 14px; color: var(--muted); }
 .move select, .move input { font: inherit; width: 100%; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .move-btns { display: flex; gap: 8px; }
+.share-box { border: 1px solid var(--line); border-inline-start: 4px solid var(--gold); border-radius: 16px; padding: 18px 20px; background: var(--surface); display: grid; gap: 10px; box-shadow: var(--shadow); }
+.share-box h2 { margin: 0; font-family: var(--f-display); font-size: 20px; }
+.share-box p { margin: 0; color: var(--muted); font-size: 15px; }
+.share-box .row { display: flex; gap: 8px; flex-wrap: wrap; }
 div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; margin: 2px 0 6px; }
 
 /* books, table of contents, bookmarks */
@@ -320,6 +324,17 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
         <li>חלץ את קובץ ה-ZIP במחשב (או בחר את ה-ZIP עצמו כאן).</li>
         <li>בחר את התיקייה. הספרים נשמרים בדפדפן הזה, ואין צורך לטעון שוב.</li>
       </ol>
+    </div>
+    <div class="share-box" id="share-box">
+      <h2>שיתוף וגיבוי של הספרייה</h2>
+      <p>ייצוא יוצר קובץ אחד עם כל הספרים והתיקיות כמו שסידרת. שלח אותו לחבר (וואטסאפ, מייל, דרייב), והוא לוחץ "ייבוא ספרייה" באפליקציה שלו. הקובץ משמש גם כגיבוי, וגם להעברה למחשב.</p>
+      <label class="hint" style="opacity:1;color:var(--muted)"><input type="checkbox" id="exp-bm"> לכלול גם את הסימניות שלי</label>
+      <div class="row">
+        <button class="btn primary" id="export-lib">ייצוא ספרייה</button>
+        <label class="btn" for="import-lib">ייבוא ספרייה</label>
+        <input type="file" id="import-lib" accept=".zip,application/zip" hidden>
+      </div>
+      <a id="export-dl" hidden></a>
     </div>
     <div class="progress" id="progress" hidden>
       <strong id="prog-title">טוען ספרים…</strong>
@@ -639,6 +654,7 @@ async function expandZips(list) {
     if (extOf(it.path) !== "zip") { out.push(it); continue; }
     setProgress("פותח " + it.path, 0);
     const z = await JSZip.loadAsync(await it.get());
+    if (z.file(LIB_MANIFEST)) { await importLibraryZip(z); continue; }
     const base = it.path.replace(/\.zip$/i, "").replace(/-\d{8}T.*$/, "");
     z.forEach((rel, f) => { if (!f.dir) out.push({ path: (rel.includes("/") ? "" : base + "/") + rel, get: () => f.async("arraybuffer") }); });
   }
@@ -676,7 +692,8 @@ async function importItems(list) {
       await tick();
     }
     setProgress("", 1);
-    $("prog-title").textContent = `נטענו ${ok} ספרים` + (fail.length ? `, ${fail.length} נכשלו` : "") + (skippedOther ? `, ${skippedOther} קבצים אחרים דולגו` : "");
+    ok += LIB_IMPORTED.n; const nbm = LIB_IMPORTED.bm; LIB_IMPORTED.n = LIB_IMPORTED.bm = 0;
+    $("prog-title").textContent = `נטענו ${ok} ספרים` + (nbm ? ` ו-${nbm} סימניות` : "") + (fail.length ? `, ${fail.length} נכשלו` : "") + (skippedOther ? `, ${skippedOther} קבצים אחרים דולגו` : "");
     $("prog-now").textContent = fail.slice(0, 8).join(" · ");
   } catch (e) {
     $("prog-title").textContent = "הטעינה נכשלה"; $("prog-now").textContent = e.message || String(e);
@@ -684,6 +701,64 @@ async function importItems(list) {
   importing = false;
   refreshAll();
 }
+/* ---------- share / backup: the whole library as one file ---------- */
+const LIB_MANIFEST = "otzar-sifrei-kodesh.json";
+async function exportLibrary() {
+  if (S.demo || !S.books.length) { toast("אין עדיין ספרים לייצא"); return; }
+  if (importing) return; importing = true;
+  $("progress").hidden = false; $("prog-title").textContent = "מכין קובץ ספרייה…"; $("prog-now").textContent = "";
+  try {
+    const z = new JSZip(); const withBM = $("exp-bm").checked;
+    z.file(LIB_MANIFEST, JSON.stringify({ app: "אוצר ספרי קודש", v: 1, at: new Date().toISOString(), books: S.books.length, bookmarks: withBM }));
+    S.books.forEach((b, i) => z.file("books/" + String(i).padStart(5, "0") + ".json",
+      JSON.stringify({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b.upath, src: b.src, locs: b.locs, paras: b.paras })));
+    if (withBM) z.file("bookmarks.json", JSON.stringify(BM));
+    const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } },
+      m => setProgress(Math.round(m.percent) + "%", m.percent / 100));
+    const d = new Date(), name = `otzar-sifrei-kodesh-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.zip`;
+    const file = new File([blob], name, { type: "application/zip" });
+    const mb = (blob.size / 1048576).toFixed(1);
+    $("prog-title").textContent = `הקובץ מוכן: ${S.books.length.toLocaleString("he")} ספרים, ${mb} MB`;
+    setProgress("", 1);
+    let shared = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "אוצר ספרי קודש", text: "הספרייה שלי מאוצר ספרי קודש. לפתוח באפליקציה: https://omer148eli.github.io ← הספרייה ← ייבוא ספרייה" }); shared = true; }
+      catch (e) { if (e && e.name === "AbortError") shared = true; }
+    }
+    if (!shared) {
+      const a = $("export-dl"); if (a.href) URL.revokeObjectURL(a.href);
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      $("prog-now").textContent = "הקובץ נשמר בהורדות: " + name;
+    }
+  } catch (e) { $("prog-title").textContent = "הייצוא נכשל"; $("prog-now").textContent = e.message || String(e); }
+  importing = false;
+}
+async function importLibraryZip(z) {
+  const files = z.file(/^books\/.*\.json$/);
+  if (S.demo) { S.books = []; S.demo = false; }
+  let ok = 0;
+  for (let i = 0; i < files.length; i++) {
+    try {
+      const raw = JSON.parse(await files[i].async("string"));
+      if (!raw || !raw.id || !Array.isArray(raw.paras)) continue;
+      setProgress(`${i + 1} / ${files.length} · ${raw.name}`, i / files.length);
+      const book = prepare({ id: raw.id, name: raw.name, cat: raw.cat, path: raw.path, upath: raw.upath, src: raw.src, locs: raw.locs || [""], paras: raw.paras });
+      S.books = S.books.filter(b => b.id !== book.id); S.books.push(book);
+      await idbPut(book); ok++;
+    } catch (e) { console.warn("import", e); }
+    if (i % 5 === 4) await tick();
+  }
+  let nbm = 0; const bf = z.file("bookmarks.json");
+  if (bf) {
+    try {
+      const have = new Set(BM.map(m => m.book + "|" + m.i));
+      for (const m of JSON.parse(await bf.async("string")) || []) if (m && m.book && !have.has(m.book + "|" + m.i)) { BM.push(m); nbm++; }
+      persistBM();
+    } catch (e) {}
+  }
+  LIB_IMPORTED.n += ok; LIB_IMPORTED.bm += nbm;
+}
+const LIB_IMPORTED = { n: 0, bm: 0 };
 function setProgress(txt, frac) { $("prog-now").textContent = txt; $("prog-bar").style.width = Math.round(frac * 100) + "%"; }
 
 /* ---------- search ---------- */
@@ -1243,6 +1318,8 @@ $("more").onclick = appendResults;
 const fromInput = inp => [...inp.files].map(f => ({ path: f.webkitRelativePath || f.name, get: () => f.arrayBuffer() }));
 $("pick-dir").onchange = e => { importItems(fromInput(e.target)); e.target.value = ""; };
 $("pick-files").onchange = e => { importItems(fromInput(e.target)); e.target.value = ""; };
+$("import-lib").onchange = e => { importItems(fromInput(e.target)); e.target.value = ""; };
+$("export-lib").onclick = exportLibrary;
 const drop = $("drop");
 drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
