@@ -1,5 +1,5 @@
 // Keeps the app working offline: the page and its libraries are cached after the first visit.
-const CACHE = "sifrei-kodesh-v14";
+const CACHE = "sifrei-kodesh-v15";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./icon-maskable.png",
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];
 self.addEventListener("install", e => {

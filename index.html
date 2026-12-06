@@ -264,6 +264,7 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
         <select id="scope"><option value="all">כל הטקסט</option><option value="dh">דיבור המתחיל בלבד</option></select>
       </label>
       <label><input type="checkbox" id="whole"> מילה שלמה בלבד</label>
+      <label title="תפילה = תפלה, אפילו = אפלו"><input type="checkbox" id="loose" checked> התעלם מכתיב מלא/חסר (ו׳ וי׳)</label>
       <label>תחום: <select id="cat"><option value="">הכל</option></select></label>
       <label class="book-pick">ספר: <input id="book-q" type="search" list="book-dl" autocomplete="off" placeholder="כל הספרים (הקלד שם ספר)" aria-label="בחר ספר לחיפוש"><datalist id="book-dl"></datalist><select id="book" hidden><option value="">כל הספרים</option></select></label>
     </div>
@@ -374,8 +375,13 @@ function norm(s) {
 }
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FILL = "[\\u0591-\\u05C7\"'`״׳]*";
-function termSrc(t, whole) {
-  const body = [...t].map(c => c === " " ? "[^\\u05D0-\\u05EAA-Za-z0-9]+" : (CLS[c] || escRe(c))).join(FILL);
+// Full/defective spelling (כתיב מלא/חסר): inside a word, a ו or י is optional, and one may appear between any two letters.
+// The first and last letter of each word stay as typed. "תפילה" → ת[וי]*פ[וי]*ל[וי]*ה matches both "תפילה" and "תפלה".
+function looseLetters(w) { return [...w].filter((c, i, a) => i === 0 || i === a.length - 1 || (c !== "ו" && c !== "י")); }
+function looseKey(n) { return n.split(" ").map(w => looseLetters(w).map(escRe).join("[וי]*")).join(" "); }
+function termSrc(t, whole, loose) {
+  const sep = loose ? FILL + "(?:[\\u05D5\\u05D9]" + FILL + ")*" : FILL;
+  const body = t.split(" ").map(w => (loose ? looseLetters(w) : [...w]).map(c => CLS[c] || escRe(c)).join(sep)).join(FILL + "[^\\u05D0-\\u05EAA-Za-z0-9]+") + FILL;
   if (!whole) return body;
   return "(?<![\\u05D0-\\u05EAA-Za-z0-9][\\u0591-\\u05C7\"'`״׳]*)" + body + "(?!" + FILL + "[\\u05D0-\\u05EAA-Za-z0-9])";
 }
@@ -725,11 +731,31 @@ function findIn(blob, off, pk, nk, cb) {
     pos = end + 1;
   }
 }
+// Same as findIn, with regular expressions (used for the loose-spelling search).
+function findInRe(blob, off, pr, nr, cb) {
+  const anchor = new RegExp(pr[0].source, "g"); const rest = pr.slice(1);
+  const last = off.length - 2;
+  let m;
+  while ((m = anchor.exec(blob))) {
+    const at = m.index;
+    let lo = 0, hi = last;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (off[mid] <= at) lo = mid; else hi = mid - 1; }
+    const end = off[lo + 1] - 1;
+    let ok = true;
+    if (rest.length || nr.length) {
+      const s = blob.substring(off[lo], end);
+      for (const r of rest) if (!r.test(s)) { ok = false; break; }
+      if (ok) for (const r of nr) if (r.test(s)) { ok = false; break; }
+    }
+    if (ok) cb(lo);
+    anchor.lastIndex = Math.max(end + 1, at + 1);
+  }
+}
 let searchGen = 0;
 async function runSearch() {
   const gen = ++searchGen;
   const raw = $("q").value.trim();
-  const whole = $("whole").checked, scope = $("scope").value, cat = $("cat").value, bookSel = $("book").value;
+  const whole = $("whole").checked, loose = $("loose").checked, scope = $("scope").value, cat = $("cat").value, bookSel = $("book").value;
   const terms = parseQuery(raw);
   const pos = terms.filter(t => !t.neg), neg = terms.filter(t => t.neg);
   S.results = []; S.shown = 0; S.filterBook = "";
@@ -738,15 +764,20 @@ async function runSearch() {
   const pk = pos.map(keys), nk = neg.map(keys);
   const t0 = performance.now();
   const hits = [];
-  const bookHits = S.books.filter(b => pk.every(k => b.nn.indexOf(k) >= 0));
-  S.q = { pos, whole, ms: 0, bookHits, running: true, re: new RegExp(pos.map(t => termSrc(t.n, whole)).join("|"), "gi") };
+  // loose: the longest term goes first, it is the anchor the text is scanned for
+  const lk = t => new RegExp(whole ? " " + looseKey(t.n) + " " : looseKey(t.n));
+  const pr = loose ? pos.slice().sort((a, b) => b.n.length - a.n.length).map(lk) : null, nr = loose ? neg.map(lk) : null;
+  const bookHits = S.books.filter(b => loose ? pr.every(r => r.test(b.nn)) : pk.every(k => b.nn.indexOf(k) >= 0));
+  S.q = { pos, whole, ms: 0, bookHits, running: true, re: new RegExp(pos.map(t => termSrc(t.n, whole, loose)).join("|"), "gi") };
   S.results = hits;
   let painted = false, slice = performance.now();
   for (const b of S.books) {
     if (cat && b.cat !== cat) continue;
     if (bookSel && b.id !== bookSel) continue;
-    if (scope === "dh") findIn(b.db, b.doff, pk, nk, i => hits.push([b, i]));
-    else findIn(b.nb, b.off, pk, nk, i => hits.push([b, i]));
+    const push = i => hits.push([b, i]);
+    if (loose) { if (scope === "dh") findInRe(b.db, b.doff, pr, nr, push); else findInRe(b.nb, b.off, pr, nr, push); }
+    else if (scope === "dh") findIn(b.db, b.doff, pk, nk, push);
+    else findIn(b.nb, b.off, pk, nk, push);
     if (performance.now() - slice > 16) {
       if (!painted && hits.length >= 20) { renderResults(); painted = true; } else if (painted) renderSummary();
       await tick();
@@ -1270,7 +1301,7 @@ $("go-lib").onclick = () => showTab("lib");
 let deb;
 $("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { showTab("search"); runSearch(); }, 220); });
 $("form").addEventListener("submit", e => { e.preventDefault(); showTab("search"); runSearch(); });
-for (const id of ["scope", "whole", "book"]) $(id).addEventListener("change", runSearch);
+for (const id of ["scope", "whole", "loose", "book"]) $(id).addEventListener("change", runSearch);
 $("cat").addEventListener("change", () => { fillBookSelect(); runSearch(); });
 $("more").onclick = appendResults;
 const fromInput = inp => [...inp.files].map(f => ({ path: f.webkitRelativePath || f.name, get: () => f.arrayBuffer() }));
@@ -1291,7 +1322,7 @@ function readerTop() {
 }
 function saveState() {
   if (!UI.ready) return;
-  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, cat: $("cat").value, book: $("book").value,
+  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, loose: $("loose").checked, cat: $("cat").value, book: $("book").value,
     filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc, group: UI.group, open: [...UI.open].slice(0, 300),
     reader: $("sheet").hidden || !R.b ? null : { book: R.b.id, hit: R.hit, search: !!R.re, top: readerTop(), from: R.from, to: R.to } };
   try { localStorage.setItem(STK, JSON.stringify(st)); } catch (e) {}
@@ -1358,7 +1389,7 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
   const st = loadState();
   if (st && Array.isArray(st.open)) UI.open = new Set(st.open);
   if (st && st.group === false) UI.group = false;
-  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("jq").value = st.jq || ""; }
+  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("loose").checked = st.loose !== false; $("jq").value = st.jq || ""; }
   refreshAll();
   if (st) { try { await restoreState(st); } catch (e) { console.warn("restore", e); } }
   UI.ready = true;
