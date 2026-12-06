@@ -90,6 +90,10 @@ button, input, select { font: inherit; color: inherit; }
 .searchbox button:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgb(226 176 74 / .45); }
 .opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; }
 .opts label { display: inline-flex; gap: 6px; align-items: center; }
+.opts .book-pick input { background: var(--surface); color: var(--ink); border: 0; border-radius: 6px; padding: 3px 8px; width: 230px; max-width: 60vw; }
+.toc-search { display: flex; gap: 8px; }
+.toc-search input { flex: 1; min-width: 0; font-family: var(--f-text); font-size: 18px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.toc-search input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgb(233 191 92 / .25); }
 .opts select { background: var(--surface); color: var(--ink); border: 0; border-radius: 6px; padding: 3px 6px; max-width: 220px; }
 .hint { font-size: 13px; opacity: .75; }
 .hint code { font-family: var(--f-ui); background: color-mix(in srgb, var(--band-ink) 14%, transparent); padding: 0 5px; border-radius: 4px; }
@@ -261,7 +265,7 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
       </label>
       <label><input type="checkbox" id="whole"> מילה שלמה בלבד</label>
       <label>תחום: <select id="cat"><option value="">הכל</option></select></label>
-      <label>ספר: <select id="book"><option value="">כל הספרים</option></select></label>
+      <label class="book-pick">ספר: <input id="book-q" type="search" list="book-dl" autocomplete="off" placeholder="כל הספרים (הקלד שם ספר)" aria-label="בחר ספר לחיפוש"><datalist id="book-dl"></datalist><select id="book" hidden><option value="">כל הספרים</option></select></label>
     </div>
     <div class="hint">ניקוד, טעמים, גרשיים ואותיות סופיות לא משנים. <code>"שמע ישראל"</code> לביטוי מדויק, <code>-מילה</code> כדי להוציא מילה.</div>
     </div>
@@ -295,6 +299,10 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
         <h2 id="toc-title"></h2>
         <button class="btn primary" id="toc-start">פתח מההתחלה</button>
       </div>
+      <form class="toc-search" id="toc-search" role="search">
+        <input id="toc-q" type="search" autocomplete="off" placeholder="חפש בתוך הספר הזה" aria-label="חפש בתוך הספר הזה">
+        <button class="btn primary" type="submit">חפש</button>
+      </form>
       <div class="toc" id="toc"></div>
     </div>
   </div>
@@ -1128,6 +1136,12 @@ function showTOC(b) {
   UI.toc = b.id;
   showTab("books"); $("jump-view").hidden = true; $("toc-view").hidden = false;
   $("toc-title").textContent = b.name; $("toc-start").onclick = () => openReader(b, 0, false);
+  $("toc-search").onsubmit = e => {
+    e.preventDefault(); const v = $("toc-q").value.trim(); if (!v) return;
+    $("cat").value = ""; fillBookSelect(); $("book").value = b.id; syncBookQ();
+    $("q").value = v; showTab("search"); runSearch(); window.scrollTo(0, 0);
+  };
+  if (UI.tocBook !== b.id) { $("toc-q").value = ""; UI.tocBook = b.id; }
   const hs = headsOf(b); const root = { kids: [] }; const st = [{ lvl: 0, node: root }];
   for (const h of hs) {
     while (st.length > 1 && st[st.length - 1].lvl >= h.lvl) st.pop();
@@ -1214,11 +1228,30 @@ function refreshAll() {
   if (!$("view-books").hidden && !$("jump-view").hidden) jumpSearch();
   runSearch();
 }
+// Book filter: a hidden select keeps the chosen id; the reader picks by typing part of the name (datalist suggestions).
+let BOOK_LABEL = new Map();
+function bookLabel(b) { return BOOK_LABEL.get(b.id) || b.name; }
 function fillBookSelect() {
   const bs = $("book"), keep = bs.value, cat = $("cat").value; bs.length = 1;
-  for (const b of S.books.filter(b => !cat || b.cat === cat).sort((a, b) => a.name.localeCompare(b.name, "he"))) bs.add(new Option(b.name, b.id));
+  const list = S.books.filter(b => !cat || b.cat === cat).sort((a, b) => a.name.localeCompare(b.name, "he"));
+  const cnt = new Map(); for (const b of list) cnt.set(b.name, (cnt.get(b.name) || 0) + 1);
+  BOOK_LABEL = new Map(); const dl = $("book-dl"); dl.textContent = "";
+  for (const b of list) {
+    const label = cnt.get(b.name) > 1 ? b.name + " (" + effPath(b).join(" › ") + ")" : b.name;
+    BOOK_LABEL.set(b.id, label); bs.add(new Option(label, b.id));
+    const o = document.createElement("option"); o.value = label; dl.append(o);
+  }
   bs.value = [...bs.options].some(o => o.value === keep) ? keep : "";
+  syncBookQ();
 }
+function syncBookQ() { const id = $("book").value, b = id && S.books.find(x => x.id === id); $("book-q").value = b ? bookLabel(b) : ""; }
+function pickBookByLabel() {
+  const v = $("book-q").value.trim();
+  if (!v) { if ($("book").value) { $("book").value = ""; runSearch(); } return; }
+  for (const [id, label] of BOOK_LABEL) if (label === v) { if ($("book").value !== id) { $("book").value = id; runSearch(); } return; }
+}
+$("book-q").addEventListener("input", pickBookByLabel);
+$("book-q").addEventListener("change", () => { pickBookByLabel(); if ($("book-q").value.trim() && !$("book").value) toast("בחר ספר מתוך הרשימה שנפתחת"); });
 $("clear-all").onclick = () => { $("clear-confirm").hidden = false; };
 $("clear-confirm").onclick = async () => { await idbClear(); S.books = []; S.demo = false; refreshAll(); };
 
@@ -1273,7 +1306,7 @@ for (const ev of ["input", "change", "click", "keydown"]) document.addEventListe
 function loadState() { try { return JSON.parse(localStorage.getItem(STK) || "null"); } catch (e) { return null; } }
 async function restoreState(st) {
   const sel = (id, v) => { const el = $(id); if (v && [...el.options].some(o => o.value === v)) el.value = v; };
-  sel("cat", st.cat); fillBookSelect(); sel("book", st.book);
+  sel("cat", st.cat); fillBookSelect(); sel("book", st.book); syncBookQ();
   await runSearch();
   if (st.filterBook && S.results.some(([b]) => b.id === st.filterBook)) { S.filterBook = st.filterBook; renderResults(); }
   while (S.q && S.list && S.shown < (st.shown || 0) && S.shown < S.list.length) appendResults();
