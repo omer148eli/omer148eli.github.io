@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>מונה תיקון הכללי</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7d1735"><link rel="icon" href="../icons/tikkun-192.png"><link rel="apple-touch-icon" href="../icons/tikkun-192.png"><script src="../lib/pwa.js"></script><script src="../lib/localdb.js" data-app="tikkun"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0a11);--ink:light-dark(#2b0d17,#fbeaec);--soft:light-dark(#74505b,#cfa6b0);--line:light-dark(#ead9dd,#4a2430);--wine:light-dark(#7d1735,#5c0f27);--on:#fff;--hot:#ffc26b;--band:light-dark(#fbe3cf,#34131d);--act:light-dark(#7d1735,#ffc26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Assistant,Arial,sans-serif;overflow-x:clip}
+section{padding:26px max(5vw,16px)}section>*{max-width:900px;margin-inline:auto}
+h1,h2,.big{font-family:"Frank Ruhl Libre",David,serif;line-height:1.05;margin:0}h2{font-size:27px;margin-bottom:12px}
+button,input{font:inherit;color:inherit;min-height:46px;border-radius:10px}button{cursor:pointer;border:0;font-weight:700;padding:0 16px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{background:var(--wine);color:var(--on);padding-top:20px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}h1{font-size:25px;font-weight:500}
+.tot{display:flex;align-items:baseline;gap:12px;margin-block:14px 12px}.tot .big{font-size:clamp(76px,22vw,120px);font-weight:800;line-height:.9}.tot span{font-size:20px}
+#beads{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:7px}#beads i{aspect-ratio:1;border-radius:50%;background:linear-gradient(to top,var(--hot) var(--p),#ffffff26 var(--p));max-width:44px}
+#beads+p{margin-block:8px 18px;font-size:15px}
+form{display:flex;gap:8px}#say{flex:1;background:#fff;color:#2b0d17;border:0;padding:0 14px;font-size:18px;height:54px}#say::placeholder{color:#74505b}
+#go{background:var(--hot);color:#2b0d17;height:54px}#mic{background:#ffffff26;color:#fff;height:54px;padding:0 14px}#mic.on{background:#fff;color:#7d1735}
+.quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.quick button{background:#ffffff26;color:#fff;flex:1}.quick label{display:flex;align-items:center;gap:8px;flex:1 1 100%}.quick input{background:#ffffff26;border:0;padding:0 10px;flex:1;color-scheme:dark}
+#msg{min-height:46px;display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:600}#undo{background:none;color:var(--hot);text-decoration:underline}
+</style>
+<section id="top">
+<div class="head"><h1>תיקון הכללי, שנת <span id="yr"></span></h1><span id="date"></span></div>
+<div class="tot"><div class="big" id="total">…</div><span>מתוך <b id="goal"></b></span></div>
+<div id="beads" aria-hidden="true"></div><p>כל חרוז הוא מאה</p>
+<form id="f"><input id="say" autocomplete="off" aria-label="כמה עשית" placeholder="היום עשיתי 10"><button type="button" id="mic" hidden>הקלטה</button><button id="go">הוסף</button></form>
+<div class="quick"><button data-n="1">1+</button><button data-n="5">5+</button><button data-n="10">10+</button><label>ליום <input type="date" id="day"></label></div>
+<div id="msg" role="status"><span id="mt">טוען…</span><button id="undo" hidden>ביטול</button></div>
+</section>
+<style>
+#pace{background:var(--band)}.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px}.three .big{font-size:60px;font-weight:800}.three p{margin:4px 0 0}
+#note{margin:18px auto 0;font-weight:600}
+</style>
+<section id="pace"><div class="three">
+<div><div class="big" id="need">…</div><p>לומר בכל יום כדי להגיע ליעד</p></div>
+<div><div class="big" id="left">…</div><p>ימי אמירה נשארו עד ראש השנה</p></div>
+<div><div class="big" id="rem">…</div><p>תיקונים נשארו ליעד</p></div>
+</div><p id="note"></p></section>
+<style>
+.yr{display:grid;grid-template-columns:58px 1fr 62px;gap:10px;align-items:center;margin-block:8px}.yr div{background:var(--line);border-radius:6px;height:26px}.yr div i{display:block;height:100%;border-radius:6px;background:var(--act)}.yr b:last-child{text-align:left}
+#hist h3{display:flex;justify-content:space-between;margin:20px 0 4px;font-size:18px}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}summary>:first-child{flex:1}[open]>summary::after{transform:rotate(225deg)}
+.en{display:flex;justify-content:space-between;align-items:center;padding-inline-start:16px;color:var(--soft)}.en button{background:none;color:var(--act)}
+</style>
+<section><h2>השנים</h2><div id="years"></div><p id="all"></p></section>
+<section><h2>מה שנרשם השנה</h2><div id="hist"></div></section>
+<style>
+#set .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px}#set input[type=number]{width:110px;flex:none;border:1px solid var(--soft);background:none;padding:0 10px}#set input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--act)}#set>summary{font-weight:700;font-size:19px}
+</style>
+<section><details id="set"><summary><span>הגדרות</span></summary><div id="sb"></div></details></section>
+<nav style="padding:14px 16px 22px;text-align:center;font-size:14px;opacity:.85"><a href="../index.html" style="color:inherit;display:inline-block;padding:10px">לכל האפליקציות ולגיבוי</a></nav>
+<script>
+{
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const at=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c,12)};
+const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+const fmt=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'});
+const heb=d=>{const o={};for(const p of fmt.formatToParts(d))o[p.type]=p.value;return{d:+o.day,m:o.month,y:parseInt(o.year||o.relatedYear)}};
+const M={Tishri:'תשרי',Heshvan:'חשוון',Kislev:'כסלו',Tevet:'טבת',Shevat:'שבט','Adar I':'אדר א׳','Adar II':'אדר ב׳',Adar:'אדר',Nisan:'ניסן',Iyar:'אייר',Sivan:'סיוון',Tamuz:'תמוז',Av:'אב',Elul:'אלול'};
+const gem=n=>{let s='';for(const[v,l]of[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']]){if(n===15||n===16){s+=n===15?'טו':'טז';break}while(n>=v){s+=l;n-=v}}return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'};
+const yn=y=>gem(y%1000),WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const hd=d=>{const h=heb(d);return'יום '+WD[d.getDay()]+', '+gem(h.d)+' ב'+(M[h.m]||h.m)};
+const SK=[['shabbat','שבתות'],['yomtov','ימים טובים'],['omer','ספירת העומר'],['chol','חול המועד סוכות'],['rc','ראש חודש'],['chan','חנוכה'],['purim','פורים'],['shushan','שושן פורים'],['av9','תשעה באב']];
+const OFF={shushan:false};
+const kinds=d=>{const h=heb(d),k=[],n=h.d,m=h.m,w=d.getDay();
+ if(w===6)k.push('shabbat');
+ if(m==='Tishri'&&[1,2,10,15,22].includes(n)||m==='Nisan'&&(n===15||n===21)||m==='Sivan'&&n===6)k.push('yomtov');
+ if(m==='Nisan'&&n>15||m==='Iyar'||m==='Sivan'&&n<6)k.push('omer');
+ if(m==='Tishri'&&n>15&&n<22)k.push('chol');
+ if(n===30||n===1&&m!=='Tishri')k.push('rc');
+ const b=heb(plus(d,-7));if(m==='Kislev'&&n>=25||m==='Tevet'&&n<4&&b.m==='Kislev'&&b.d>=25)k.push('chan');
+ if(m==='Adar'||m==='Adar II'){if(n===14)k.push('purim');if(n===15)k.push('shushan')}
+ if(m==='Av'&&(n===9&&w!==6||n===10&&w===0))k.push('av9');return k};
+const NUM={אפס:0,אחד:1,אחת:1,שתיים:2,שתים:2,שניים:2,שנים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,חמשה:5,שש:6,שישה:6,ששה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,ששים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200};
+const parse=t=>{const o={off:0,minus:/(תוריד|להוריד|הורד|תפחית|פחות|תמחק|מחק)/.test(t),nums:[]};
+ if(/שלשום/.test(t))o.off=-2;else if(/אתמול/.test(t))o.off=-1;else if(/היום/.test(t))o.off=0;else o.off=null;
+ let c=null;const end=()=>{if(c!==null)o.nums.push(c);c=null};
+ for(let w of t.replace(/[^\u05d0-\u05ea0-9\s]/g,' ').split(/\s+/)){
+  const dg=w.match(/\d+/);if(dg){end();o.nums.push(+dg[0]);continue}
+  if(w==='פעמיים'){end();o.nums.push(2);continue}
+  if(w==='מאות'&&c!==null){c*=100;continue}
+  let v=NUM[w];if(v===undefined&&w[0]==='ו')v=NUM[w.slice(1)];
+  if(v===undefined)end();else c=(c||0)+v}
+ end();if(!o.nums.length&&/(^|\s)פעם(\s|$)/.test(t))o.nums.push(1);return o};
+window.__t={parse,kinds,heb};
+
+let db=null,Y={},S={skip:{}},ready=false,sready=false,last=null,q=Promise.resolve(),today=iso(new Date()),picked=false;
+const skips=k=>S.skip?.[k]??OFF[k]??true;
+const says=d=>!kinds(d).some(skips);
+const items=(y,s)=>(Y[y]?.days?.[s])||[];
+const sum=a=>a.reduce((x,e)=>x+(+e.n||0),0);
+const tot=y=>(+Y[y]?.base||0)+Object.values(Y[y]?.days||{}).reduce((x,a)=>x+sum(a),0);
+const goalOf=y=>{for(let k=y;k>y-6;k--)if(Y[k]?.goal)return+Y[k].goal;return 2100};
+const msg=(t,u)=>{$('mt').textContent=t;last=u||null;$('undo').hidden=!u};
+const fail=e=>msg(e&&e.code==='quota_exceeded'?'אין מקום לשמור עוד.':'לא נשמר. בדוק את החיבור ונסה שוב.');
+const save=(y,patch)=>q=q.catch(()=>{}).then(async()=>{const r=db.doc('years/'+y);if(Y[y])await r.update(patch);else{Y[y]=patch;await r.set(patch)}});
+const put=(s,list)=>{const y=heb(at(s)).y,p=save(y,{days:{[s]:list}});Y={...Y,[y]:{...Y[y],days:{...Y[y]?.days,[s]:list}}};draw();return p};
+const add=(n,s)=>{if(!ready)return msg('הנתונים עוד לא נטענו. נסה שוב בעוד רגע.');
+ const y=heb(at(s)).y,cur=items(y,s);if(n<0&&sum(cur)+n<0)return msg('ביום הזה רשומים רק '+sum(cur)+'.');
+ const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,at:Date.now()};
+ const w=s===iso(new Date())?'היום':hd(at(s));put(s,[...cur,e]).catch(x=>{put(s,items(y,s).filter(i=>i.id!==e.id)).catch(()=>{});fail(x)});
+ msg((n<0?'ירדו '+-n:'נוספו '+n)+'. '+w+': סך הכול '+sum(items(y,s))+'.',()=>{put(s,items(y,s).filter(i=>i.id!==e.id)).catch(fail);msg('בוטל.')});return true};
+const enter=t=>{const o=parse(t);if(!o.nums.length){msg('לא מצאתי מספר. כתוב למשל: היום עשיתי 10');return}
+ if(o.nums.length>1){msg('מצאתי כמה מספרים: '+o.nums.join(', ')+'. כתוב רק את הכמות.');return}
+ const n=o.nums[0];if(!n||n>500){msg('הכמות צריכה להיות בין 1 ל-500.');return}
+ const s=o.off===null?$('day').value||iso(new Date()):iso(plus(new Date(),o.off));
+ if(s>iso(new Date())){msg('אי אפשר לרשום ליום שעוד לא הגיע.');return}
+ if(add(o.minus?-n:n,s))$('say').value=''};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+function draw(){
+ const now=new Date(),t=iso(now);if(t!==today||!$('day').value){if(!picked||$('day').value===today)$('day').value=t;today=t}$('day').max=t;
+ const d0=at(t),y=heb(d0).y;$('yr').textContent=yn(y);$('date').textContent=hd(d0);
+ if(!ready)return;
+ const T=tot(y),G=goalOf(y),R=Math.max(0,G-T),td=sum(items(y,t));
+ $('total').textContent=T.toLocaleString('en');$('goal').textContent=G.toLocaleString('en');
+ $('beads').innerHTML=Array.from({length:Math.min(80,Math.ceil(G/100))},(_,i)=>`<i style="--p:${Math.max(0,Math.min(100,T-i*100))}%"></i>`).join('');
+ let L=0,d=d0;while(heb(d).y===y){if(says(d))L++;d=plus(d,1)}
+ const ok=says(d0),need=L?Math.ceil(Math.max(0,G-(T-(ok?td:0)))/L):0;
+ $('left').textContent=L;$('rem').textContent=R.toLocaleString('en');$('need').textContent=L?need:'0';
+ $('note').textContent=!R?'הגעת ליעד השנה. אשריך!':!L?'לא נשארו ימי אמירה השנה.':!ok?'היום לא יום אמירה ('+kinds(d0).filter(skips).map(k=>SK.find(s=>s[0]===k)[1]).join(', ')+').'+(td?' נרשמו '+td+'.':''):td>=need?'היום אמרת '+td+', השלמת את של היום.':'היום אמרת '+td+'. נשאר לומר היום: '+(need-td)+'.';
+ const ys=Object.keys(Y).map(Number).filter(k=>k<=y).sort((a,b)=>b-a),mx=Math.max(1,...ys.map(tot));
+ $('years').replaceChildren(...ys.map(k=>{const r=el('div',null,'yr'),b=el('div'),i=el('i');i.style.width=tot(k)/mx*100+'%';b.append(i);r.append(el('b',yn(k)),b,el('b',tot(k).toLocaleString('en')));return r}));
+ $('all').textContent='בכל השנים ביחד: '+ys.reduce((a,k)=>a+tot(k),0).toLocaleString('en');
+ const open=new Set([...$('hist').querySelectorAll('details[open]')].map(e=>e.dataset.d)),out=[];let cm=null;
+ const ds=Object.keys(Y[y]?.days||{}).filter(s=>items(y,s).length).sort().reverse();
+ for(const s of ds){const h=heb(at(s));if(h.m!==cm){cm=h.m;const H=el('h3');H.append(el('span',M[cm]||cm),el('span',sum(ds.filter(x=>heb(at(x)).m===cm).map(x=>({n:sum(items(y,x))}))).toLocaleString('en')));out.push(H)}
+  const D=el('details'),u=el('summary');D.dataset.d=s;D.open=open.has(s);u.append(el('span',hd(at(s))),el('b',sum(items(y,s))));D.append(u);
+  for(const e of items(y,s)){const r=el('div',null,'en'),b=el('button','מחק'),c=new Date(+e.at);b.onclick=()=>{put(s,items(y,s).filter(i=>i.id!==e.id)).catch(fail);msg('נמחק רישום של '+e.n+'.',()=>{put(s,[...items(y,s),e]).catch(fail);msg('הרישום הוחזר.')})};r.append(el('span',e.n+' (נרשם ב-'+pad(c.getHours())+':'+pad(c.getMinutes())+')'),b);D.append(r)}
+  out.push(D)}
+ if(Y[y]?.base){const D=el('h3');D.append(el('span','לפני שהתחלת לרשום כאן'),el('span',(+Y[y].base).toLocaleString('en')));out.push(D)}
+ $('hist').replaceChildren(...(out.length?out:[el('p','עוד לא נרשם כלום. כתוב למעלה כמה עשית.')]));
+ if(!$('sb').contains(document.activeElement))settings(y,ys);
+}
+function settings(y,ys){const row=(t,i)=>{const l=el('label',null,'row');l.append(el('span',t),i);return l},num=(id,v,f)=>{const i=el('input');i.type='number';i.id=id;i.min=0;i.inputMode='numeric';i.value=v;i.onchange=()=>{const n=Math.round(+i.value);if(i.value===''||!(n>=0)||id==='goal-in'&&!n)return i.value=v;f(n)};return i};
+ const set=(k,p)=>{const w=save(k,p);Y={...Y,[k]:{...Y[k],...p}};draw();w.then(()=>msg('נשמר.'),fail)};
+ $('sb').replaceChildren(row('יעד לשנת '+yn(y),num('goal-in',goalOf(y),n=>set(y,{goal:n}))),
+ ...[...new Set([y,...ys])].map(k=>row(k===y?'כמה היה בתחילת הרישום השנה':'סך שנת '+yn(k)+' מהאפליקציה הקודמת',num('base-'+k,+Y[k]?.base||0,n=>set(k,{base:n})))),
+ el('h3','ימים שאני לא אומר בהם'),...SK.map(([k,t])=>{const i=el('input');i.type='checkbox';i.id='sk-'+k;i.checked=skips(k);i.onchange=()=>{S={...S,skip:{...S.skip,[k]:i.checked}};const v=S;draw();q=q.catch(()=>{}).then(()=>db.doc('settings/main').set(v));q.then(()=>msg('נשמר.'),fail)};i.disabled=!sready;return row(t,i)}))}
+$('f').onsubmit=e=>{e.preventDefault();enter($('say').value)};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>add(+b.dataset.n,$('day').value||iso(new Date())));
+$('undo').onclick=()=>last&&last();$('day').onchange=()=>{picked=$('day').value!==iso(new Date());if(!$('day').value||$('day').value>iso(new Date()))$('day').value=iso(new Date())};
+draw();setInterval(()=>{if(iso(new Date())!==today)draw()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,kb='כאן אי אפשר להקליט. לחץ על המיקרופון שבמקלדת ודבר.';
+if(SR){const mic=$('mic');mic.hidden=false;let r=null;mic.onclick=()=>{if(r){r.stop();return}r=new SR();r.lang='he-IL';r.onresult=e=>{const t=e.results[0][0].transcript;$('say').value=t;enter(t)};r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){mic.hidden=true;msg(kb);$('say').focus()}else msg('לא שמעתי. נסה שוב.')};r.onend=()=>{r=null;mic.classList.remove('on');mic.textContent='הקלטה'};try{r.start();mic.classList.add('on');mic.textContent='עצור';msg('מקשיב… אמור למשל: היום עשיתי עשר')}catch{r=null;mic.hidden=true;msg(kb)}};}
+(async()=>{const no='אי אפשר להגיע לנתונים כרגע. הרישום ייפתח כשהחיבור יחזור.',tm=setTimeout(()=>msg(no),10000);
+ db=await window.appkit?.use?.('db')??null;if(!db){clearTimeout(tm);return msg('הנתונים לא זמינים. פתח את הדף בדפדפן רגיל, לא בגלישה פרטית.')}
+ db.collection('years').onSnapshot(s=>{if(s.metadata.fromCache&&!ready&&s.empty)return;const o={};s.docs.forEach(x=>o[x.id]=x.data());
+  if(!s.metadata.fromCache){clearTimeout(tm);if(!ready){ready=true;msg('כתוב או אמור כמה עשית, ולחץ הוסף.')}}
+  if(ready){Y=o;draw()}},()=>{clearTimeout(tm);ready=false;msg(no)});
+ db.doc('settings/main').onSnapshot(s=>{if(s.exists)S=s.data();if(!s.metadata.fromCache)sready=true;draw()},()=>{});
+})();
+}
+</script></body></html>

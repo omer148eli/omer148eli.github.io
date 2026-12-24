@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>נוכחות כולל</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d3a63"><link rel="icon" href="../icons/kollel-192.png"><link rel="apple-touch-icon" href="../icons/kollel-192.png"><script src="../lib/pwa.js"></script><script src="../lib/localdb.js" data-app="kollel"></script>
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE: calm, practical, a tool used once a day on a phone.
+   IDEA: a punch-clock time card for one Hebrew month.
+   PICTURE: the month's card itself: day rows with in/out times and a running balance.
+   COLOUR and TYPE: deep study-hall blue, white card, orange only for carried hours; Heebo.
+   LAYOUT: blue band with month switcher and totals, then the day list, then tools. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0d1520);--card:light-dark(#fff,#162232);--ink:light-dark(#13203a,#e6ecf5);--mut:light-dark(#5b6678,#9aa8bb);--line:light-dark(#dfe5ee,#263447);--brand:light-dark(#1d3a63,#12284a);--acc:light-dark(#1d4f91,#86b2f0);--pos:light-dark(#157a3c,#5fd18b);--neg:light-dark(#b42318,#ff8a80);--or:light-dark(#e07400,#ffab4a);--orbg:light-dark(#fff1df,#3a250e);--soft:light-dark(#f5f7fb,#1b2a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--brand);color:#fff;padding:22px 0 70px}
+.top h1{font-size:15px;font-weight:500;margin:0;opacity:.8}
+.nav{display:flex;align-items:center;gap:10px;margin-top:6px}
+.nav h2{flex:1;margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff14;color:#fff;font-size:20px;flex:none}
+.range{opacity:.8;font-size:14px;margin-top:4px}
+.save{font-size:13px;opacity:.75;margin-top:2px;min-height:20px}
+</style>
+<header class="top"><div class="wrap">
+  <h1 id="kname">כולל</h1>
+  <div class="nav">
+    <h2 id="mtitle">…</h2>
+    <button id="prev" aria-label="חודש קודם">›</button>
+    <button id="next" aria-label="חודש הבא">‹</button>
+  </div>
+  <div class="range" id="range"></div>
+  <div class="save" id="save">טוען נתונים…</div>
+</div></header>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:-52px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;box-shadow:0 6px 18px #0b1a3014}
+.box span{display:block;font-size:13px;color:var(--mut)}
+.box b{display:block;font-size:clamp(20px,5vw,26px);font-weight:800;white-space:nowrap}
+.box.big{grid-column:span 2}
+.box.pos b{color:var(--pos)}.box.neg b{color:var(--neg)}
+.sum .box.or{grid-column:1/-1}@media(min-width:700px){.sum .box.or{grid-column:span 2}}.box.or{background:var(--orbg);border:2px solid var(--or)}.box.or b,.box.or span{color:var(--or)}
+.box.tot{background:var(--soft)}
+@media(min-width:700px){.sum{grid-template-columns:repeat(6,minmax(0,1fr))}.box.big{grid-column:span 2}}
+</style>
+<div class="wrap"><div class="sum" id="sum"></div>
+<style>.tday{margin-top:16px}.tday h3{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--mut)}.tday .day{border:2px solid var(--acc);box-shadow:0 6px 18px #0b1a3022}.tday .none{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--mut)}</style>
+<section class="tday" id="tday" hidden><h3>היום</h3><div id="tlist"></div></section></div>
+
+<style>
+.act{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.main{background:var(--or);border-color:var(--or);color:#fff}
+.btn:disabled{opacity:.55;cursor:wait}
+.msg{font-size:14px;color:var(--mut);min-height:20px}
+details.pane{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 14px}
+details.pane summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.pane[open]{padding-bottom:14px}
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);font-size:16px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 10px}
+.fld{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.fld input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--soft);font-size:16px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--or)}
+</style>
+<div class="wrap">
+  <div class="act">
+    <button class="btn main" id="pdf">הורדת דו״ח PDF</button>
+    <button class="btn" id="today">לחודש הנוכחי</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <details class="pane" id="pastebox"><summary>הדבקת זמנים מהודעה</summary>
+    <p class="hint">אפשר להדביק כמו שאתה כותב: שורה לכל יום, למשל „י״ב כסלו - 10:10 - 14:48” או „כ״ב כסלו - לא הגעתי”. הימים יתעדכנו בחודש המוצג.</p>
+    <textarea id="paste" placeholder="א כסלו - 9:32 - 13:00"></textarea>
+    <div class="act"><button class="btn main" id="doPaste">עדכון הימים</button></div>
+    <div class="msg" id="pmsg"></div>
+  </details>
+  <details class="pane"><summary>הגדרות</summary>
+    <label class="fld">שם הכולל (מופיע בדו״ח)<input type="text" id="kollel"></label>
+    <label class="chk"><input type="checkbox" id="offset"> להשלים חוסרים מהעודף שנצבר</label>
+    <p class="hint">כשהאפשרות כבויה, העודף מחודשים קודמים מוצג בנפרד בריבוע הכתום ולא מקוזז.</p>
+  </details>
+</div>
+
+<style>
+.list{margin:14px 0 40px;display:flex;flex-direction:column;gap:8px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.day.x{border-color:var(--neg);background:light-dark(#fdeeee,#3a1a1c)}
+.day.n,.day.w{opacity:.7}
+.dt b{font-size:18px;font-weight:700}.dt span{display:block;font-size:13px;color:var(--mut)}
+.res{text-align:left;white-space:nowrap}.res b{display:block;font-size:18px}.res span{font-size:14px;font-weight:700}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.seg{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:700}
+.tm{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tm label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.tm input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--soft);font-size:16px;width:140px;direction:ltr}
+@media(min-width:700px){.day{grid-template-columns:150px minmax(0,1fr) auto}.seg,.tm{grid-column:auto}.tm{grid-column:2}.seg{grid-column:2;grid-row:1}.res{grid-column:3;grid-row:1/3}}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+#rephost{position:fixed;left:-10000px;top:0}
+</style>
+<div class="wrap"><div class="list" id="list"><div class="empty">טוען…</div></div></div>
+<div id="rephost"></div>
+
+<nav style="padding:14px 16px 22px;text-align:center;font-size:14px;opacity:.85"><a href="../index.html" style="color:inherit;display:inline-block;padding:10px">לכל האפליקציות ולגיבוי</a></nav>
+<script>
+{
+const REQ=210,EPOCH=-1373427,UNIX=719163;
+const NM12=['תשרי','חשוון','כסלו','טבת','שבט','אדר','ניסן','אייר','סיון','תמוז','אב','אלול'];
+const NM13=['תשרי','חשוון','כסלו','טבת','שבט','אדר א׳','אדר ב׳','ניסן','אייר','סיון','תמוז','אב','אלול'];
+const WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const ed=y=>{const m=Math.floor((235*y-234)/19),p=12084+13753*m;let d=29*m+Math.floor(p/25920);if((3*(d+1))%7<3)d++;return d};
+const ny=y=>{const a=ed(y-1),b=ed(y),c=ed(y+1);return EPOCH+b+(c-b===356?2:(b-a===382?1:0))};
+const leap=y=>((7*y+1)%19)<7;
+const cnt=y=>leap(y)?13:12;
+const names=y=>leap(y)?NM13:NM12;
+const mlen=(y,i)=>{const L=ny(y+1)-ny(y);if(i===2)return L%10===5?30:29;if(i===3)return L%10===3?29:30;return (leap(y)?[30,0,0,29,30,30,29,30,29,30,29,30,29]:[30,0,0,29,30,29,30,29,30,29,30,29])[i-1]};
+const mstart=(y,i)=>{let r=ny(y);for(let k=1;k<i;k++)r+=mlen(y,k);return r};
+const prevM=(y,i)=>i>1?[y,i-1]:[y-1,cnt(y-1)];
+const nextM=(y,i)=>i<cnt(y)?[y,i+1]:[y+1,1];
+const D=rd=>new Date((rd-UNIX)*864e5);
+const iso=rd=>D(rd).toISOString().slice(0,10);
+const now=new Date();
+const TODAY=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5)+UNIX;
+const gemRaw=n=>{if(n===15)return'טו';if(n===16)return'טז';return['','י','כ','ל','מ','נ','ס','ע','פ','צ'][Math.floor(n/10)]+['','א','ב','ג','ד','ה','ו','ז','ח','ט'][n%10]};
+const mark=s=>s.length===1?s+'׳':s.slice(0,-1)+'״'+s.slice(-1);
+const gem=n=>mark(gemRaw(n));
+const yearHeb=y=>{let n=y%1000,s='';while(n>=400){s+='ת';n-=400}if(n>=100){s+='קרש'[Math.floor(n/100)-1];n%=100}return mark(s+gemRaw(n))};
+const key=(y,i)=>y+'-'+String(i).padStart(2,'0');
+const unkey=k=>k.split('-').map(Number);
+function monthOf(rd){let y=D(rd).getUTCFullYear()+3760;while(ny(y+1)<=rd)y++;while(ny(y)>rd)y--;let i=1;while(i<cnt(y)&&mstart(y,i+1)<=rd)i++;const d=rd-mstart(y,i)+1;return d===30?nextM(y,i):[y,i]}
+function period(y,i){const out=[],[py,pi]=prevM(y,i);
+  if(mlen(py,pi)===30)out.push({rd:mstart(py,pi)+29,d:30,mn:names(py)[pi-1]});
+  const s=mstart(y,i);for(let d=1;d<=29;d++)out.push({rd:s+d-1,d,mn:names(y)[i-1]});
+  return out.filter(o=>D(o.rd).getUTCDay()<=4).map(o=>{const dt=D(o.rd);return{...o,iso:iso(o.rd),heb:gem(o.d)+' '+o.mn,wd:WD[dt.getUTCDay()],dm:String(dt.getUTCDate()).padStart(2,'0')+'/'+String(dt.getUTCMonth()+1).padStart(2,'0')}})}
+const mins=t=>{const m=/^(\d{1,2})[.:](\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
+const h=x=>Math.floor(Math.abs(x)/60)+':'+String(Math.abs(x)%60).padStart(2,'0');
+const f=x=>(x>0?'+':x<0?'-':'')+h(x);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let months={},cfg={kollel:'כולל מגיני ארץ',offset:false},cur=monthOf(TODAY),db=null,ready=false;
+const timers={},pend=new Set();
+
+function calc(day,rec){
+  const s=rec&&rec.s,a=mins(rec&&rec.a),b=mins(rec&&rec.b);
+  if(s==='n')return{st:'n',w:0,req:0,lbl:'לא נספר'};
+  if(s==='f')return{st:'f',w:REQ,req:REQ,lbl:'3:30 קבוע'};
+  if(s==='x')return{st:'x',w:0,req:REQ,lbl:'לא הגיע'};
+  if(s==='p'&&a!=null&&b!=null&&b>a)return{st:'p',w:b-a,req:REQ};
+  if(day.rd>=TODAY)return{st:"w",w:0,req:0,lbl:day.rd===TODAY?"טרם הוזן":"טרם"};
+  if(s==='p')return{st:'x',w:0,req:REQ,lbl:'חסרה שעה'};
+  return{st:'x',w:0,req:REQ,lbl:'לא הגיע'};
+}
+function stats(y,i){const m=months[key(y,i)]||{days:{}};let w=0,req=0,abs=0,cnt2=0,pres=0;
+  for(const d of period(y,i)){const c=calc(d,m.days[d.iso]);w+=c.w;req+=c.req;if(c.req){cnt2++;if(c.st==='x')abs++;else pres++}}
+  return{w,req,bal:w-req,abs,pres,days:cnt2}}
+function carry(y,i){const k0=key(y,i);let s=0;for(const k of Object.keys(months)){if(k<k0&&Object.keys(months[k].days||{}).length){const[yy,ii]=unkey(k);s+=stats(yy,ii).bal}}return s}
+
+function render(){
+  const[y,i]=cur,p=period(y,i);
+  $('kname').textContent=cfg.kollel||'כולל';
+  $('mtitle').textContent=names(y)[i-1]+' '+yearHeb(y);
+  $('range').textContent=p.length?p[0].heb+' – '+p[p.length-1].heb+' · ימים א׳–ה׳ · 3.5 שעות ליום':'';
+  $('kollel').value=cfg.kollel||'';$('offset').checked=!!cfg.offset;
+  const m=months[key(y,i)]||{days:{}};
+  const tIso=iso(TODAY),td=p.find(d=>d.iso===tIso),isCur=key(...monthOf(TODAY))===key(y,i);
+  $('tday').hidden=!isCur;
+  $('tlist').innerHTML=td?rowHTML(td,m.days[td.iso]):'<div class="none">היום אין לימוד בכולל (שישי/שבת או ראש חודש).</div>';
+  $('list').innerHTML=p.filter(d=>d!==td).map(d=>rowHTML(d,m.days[d.iso])).join('');
+  for(const el of document.querySelectorAll('#list input,#list button,#tlist input,#tlist button'))el.disabled=!ready;
+  renderSum();
+}
+function rowHTML(d,rec){const c=calc(d,rec),s=rec&&rec.s||'';
+  const seg=[['p','הגעתי'],['x','לא הגעתי'],['f','3:30 קבוע'],['n','לא נספר']].map(([v,l])=>`<button data-s="${v}" aria-pressed="${s===v}">${l}</button>`).join('');
+  const showT=s!=='x'&&s!=='f'&&s!=='n';
+  return `<div class="day ${c.st}" data-iso="${d.iso}"><div class="dt"><b>${esc(d.heb)}</b><span>${d.wd} · ${d.dm}</span></div>
+  <div class="res">${resHTML(c)}</div><div class="seg">${seg}</div>
+  ${showT?`<div class="tm"><label>כניסה <input type="time" data-k="a" value="${esc(norm(rec&&rec.a))}"></label><label>יציאה <input type="time" data-k="b" value="${esc(norm(rec&&rec.b))}"></label></div>`:''}</div>`}
+function resHTML(c){if(c.st==='w'||c.st==='n')return`<b>${c.lbl}</b>`;const df=c.w-c.req;
+  return `<b>${c.lbl&&c.st!=='f'?c.lbl:h(c.w)}</b><span dir="ltr" class="${df>0?'pos':df<0?'neg':''}">${f(df)}</span>`}
+const norm=t=>{const m=mins(t);return m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function renderSum(){const[y,i]=cur,s=stats(y,i),c=carry(y,i);
+  let html=`<div class="box"><span>ימי לימוד</span><b>${s.days}</b></div><div class="box"><span>הגעתי</span><b>${s.pres}</b></div><div class="box"><span>לא הגעתי</span><b>${s.abs}</b></div>
+  <div class="box big"><span>שעות בפועל מתוך נדרש</span><b>${h(s.w)} מתוך ${h(s.req)}</b></div>
+  <div class="box ${s.bal>=0?'pos':'neg'}"><span>${s.bal>=0?'עודף':'חוסר'} החודש</span><b>${h(s.bal)}</b></div>
+  <div class="box or big"><span>${c>=0?'עודף':'חוסר'} מחודשים קודמים</span><b>${h(c)} שעות</b></div>`;
+  if(cfg.offset){const t=c+s.bal;html+=`<div class="box tot big"><span>יתרה כוללת אחרי השלמה</span><b class="${t>=0?'pos':'neg'}">${t<0?'חוסר ':''}${h(t)}</b></div>`}
+  $('sum').innerHTML=html}
+function updRow(isoD){const d=period(...cur).find(x=>x.iso===isoD),rec=(months[key(...cur)]||{days:{}}).days[isoD];
+  const el=document.querySelector(`.day[data-iso="${isoD}"]`);if(!el)return;const c=calc(d,rec);el.className='day '+c.st;el.querySelector('.res').innerHTML=resHTML(c);renderSum()}
+
+function setRec(isoD,patch){const k=key(...cur);const m=months[k]||(months[k]={key:k,days:{}});
+  const r={...(m.days[isoD]||{}),...patch};for(const x in r)if(r[x]===''||r[x]==null)delete r[x];
+  if(Object.keys(r).length)m.days[isoD]=r;else delete m.days[isoD];queueSave(k)}
+function queueSave(k){if(!db){setSave('השינויים לא נשמרים בתצוגה הזו');return}pend.add(k);setSave('שומר…');clearTimeout(timers[k]);
+  timers[k]=setTimeout(async()=>{const[y,i]=unkey(k);try{await db.doc('months/'+k).set({key:k,y,i,days:months[k].days});pend.delete(k);if(!pend.size)setSave('נשמר ✓')}catch(e){pend.delete(k);setSave('השמירה נכשלה – נסה שוב')}},700)}
+function setSave(t){$('save').textContent=t}
+function saveCfg(){if(db)db.doc('cfg/main').set({kollel:cfg.kollel,offset:!!cfg.offset}).catch(()=>setSave('השמירה נכשלה'))}
+
+const onClick=e=>{const b=e.target.closest('.seg button');if(!b)return;const isoD=b.closest('.day').dataset.iso;
+  const k=key(...cur),old=((months[k]||{days:{}}).days[isoD]||{}).s;setRec(isoD,{s:old===b.dataset.s?'':b.dataset.s});
+  const d=period(...cur).find(x=>x.iso===isoD),el=b.closest('.day');el.outerHTML=rowHTML(d,months[k]&&months[k].days[isoD]);renderSum()};
+const onChange=e=>{const inp=e.target.closest('input[type=time]');if(!inp)return;const isoD=inp.closest('.day').dataset.iso;
+  const k=key(...cur),r=(months[k]||{days:{}}).days[isoD]||{};const patch={[inp.dataset.k]:inp.value};if(!r.s&&inp.value)patch.s='p';
+  setRec(isoD,patch);const el=inp.closest('.day');el.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s===((months[k].days[isoD]||{}).s||''))));updRow(isoD)};
+for(const c of ['list','tlist']){$(c).addEventListener('click',onClick);$(c).addEventListener('change',onChange)}
+$('prev').onclick=()=>{cur=prevM(...cur);render()};
+$('next').onclick=()=>{cur=nextM(...cur);render()};
+$('today').onclick=()=>{cur=monthOf(TODAY);render()};
+$('kollel').onchange=e=>{cfg.kollel=e.target.value.trim();render();saveCfg()};
+$('offset').onchange=e=>{cfg.offset=e.target.checked;renderSum();saveCfg()};
+
+const LV={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ל':30};
+const mnorm=s=>s.replace(/[׳'"״\s]/g,'').replace(/^מר(?=חש)/,'').replace(/[וי]/g,'');
+$('doPaste').onclick=()=>{if(!ready)return;const p=period(...cur);let ok=0;const bad=[];
+  for(const raw of $('paste').value.split(/\n/)){const line=raw.trim();if(!line)continue;
+    const m=/^([א-ת׳'"״]{1,4})\s*([א-ת׳'"]+(?:\s+[אב][׳']?(?=\s|-|$))?)?/.exec(line);
+    if(!m){bad.push(line);continue}
+    const dn=[...m[1]].reduce((a,c)=>a+(LV[c]||0),0);const mn=m[2]&&names(cur[0]).concat(names(prevM(...cur)[0])).some(n=>mnorm(n)===mnorm(m[2]))?mnorm(m[2]):null;
+    let d=p.find(x=>x.d===dn&&(!mn||mnorm(x.mn)===mn));
+    if(!d||!dn){bad.push(line);continue}
+    const t=line.match(/\d{1,2}[.:]\d{2}/g)||[];
+    if(/לא/.test(line))setRec(d.iso,{s:'x',a:'',b:''});
+    else if(t.length>=2)setRec(d.iso,{s:'p',a:norm(t[0]),b:norm(t[t.length-1])});
+    else if(/3[.:]30|קבוע/.test(line))setRec(d.iso,{s:'f',a:'',b:''});
+    else{bad.push(line);continue}ok++}
+  render();$('pmsg').textContent=`עודכנו ${ok} ימים.`+(bad.length?` לא זוהו ${bad.length} שורות: `+bad.join(' | '):'');if(ok&&!bad.length)$('paste').value=''};
+
+function reportHTML(){const[y,i]=cur,p=period(y,i),m=months[key(y,i)]||{days:{}},s=stats(y,i),c=carry(y,i);
+  const rows=p.map(d=>{const rec=m.days[d.iso],k=calc(d,rec);const df=k.w-k.req;
+    if(k.st==='x'&&!(rec&&rec.s==='p'))return`<tr class="ab"><td>${esc(d.heb)}</td><td>${d.wd}</td><td>${d.dm}</td><td colspan="3">לא הגיע</td><td>3:30</td><td><span dir="ltr">-3:30</span></td></tr>`;
+    if(k.st==='w'||k.st==='n')return`<tr class="mu"><td>${esc(d.heb)}</td><td>${d.wd}</td><td>${d.dm}</td><td colspan="3">${k.lbl}</td><td>—</td><td>—</td></tr>`;
+    if(k.st==='f')return`<tr class="mu"><td>${esc(d.heb)}</td><td>${d.wd}</td><td>${d.dm}</td><td colspan="2">חושב כ־3:30 בדיוק</td><td>3:30</td><td>3:30</td><td>0:00</td></tr>`;
+    return`<tr><td>${esc(d.heb)}</td><td>${d.wd}</td><td>${d.dm}</td><td>${esc(norm(rec&&rec.a))||'—'}</td><td>${esc(norm(rec&&rec.b))||'—'}</td><td>${h(k.w)}</td><td>3:30</td><td class="${df>0?'p':df<0?'n':''}"><span dir="ltr">${f(df)}</span></td></tr>`}).join('');
+  const tot=c+s.bal;
+  return `<style>.rep{width:760px;background:#fff;color:#1d2433;font:12px/1.4 Heebo,Arial,sans-serif;direction:rtl;padding:6px}.rep h1{font-size:22px;margin:0}.rep .sb{color:#5b6475;margin:2px 0 10px}
+  .rep table{width:100%;border-collapse:collapse}.rep th{background:#1d3a63;color:#fff;padding:6px 3px;font-weight:700}.rep td{padding:4px 3px;text-align:center;border-bottom:1px solid #e2e6ee}
+  .rep tr:nth-child(even) td{background:#f6f8fb}.rep tr.ab td{background:#fdecec;color:#a12626;font-weight:700}.rep tr.mu td{color:#6b7280}.rep .p{color:#17703a;font-weight:700}.rep .n{color:#b42318;font-weight:700}
+  .rep .bx{display:flex;gap:8px;margin-top:12px}.rep .bx div{flex:1;border:1px solid #d5dbe6;border-radius:8px;padding:8px 3px;text-align:center}.rep .bx b{display:block;font-size:16px;margin-top:2px}
+  .rep .g{background:#e8f5ec;border-color:#17703a!important}.rep .r{background:#fdecec;border-color:#b42318!important}.rep .o{background:#fff1e0;border:2px solid #f08c00!important;color:#9a4a00}.rep .nt{margin-top:10px;color:#5b6475;font-size:10px}</style>
+  <div class="rep"><h1>דו״ח נוכחות – ${esc(cfg.kollel||'כולל')} – ${names(y)[i-1]} ${yearHeb(y)}</h1><div class="sb">${esc($('range').textContent)}</div>
+  <table><tr><th>תאריך עברי</th><th>יום</th><th>לועזי</th><th>כניסה</th><th>יציאה</th><th>שעות בפועל</th><th>נדרש</th><th>הפרש</th></tr>${rows}
+  <tr><th colspan="5">סה״כ</th><th>${h(s.w)}</th><th>${h(s.req)}</th><th><span dir="ltr">${f(s.bal)}</span></th></tr></table>
+  <div class="bx"><div>ימי לימוד<b>${s.days}</b></div><div>ימים שהגעתי<b>${s.pres}</b></div><div>ימים שלא הגעתי<b>${s.abs}</b></div><div>בפועל / נדרש<b>${h(s.w)} / ${h(s.req)}</b></div>
+  <div class="${s.bal>=0?'g':'r'}">${s.bal>=0?'עודף':'חוסר'} החודש<b>${h(s.bal)} שעות</b></div><div class="o">${c>=0?'עודף':'חוסר'} מחודשים קודמים<b>${h(c)} שעות</b></div>
+  ${cfg.offset?`<div class="${tot>=0?'g':'r'}">יתרה כוללת<b>${tot<0?'חוסר ':''}${h(tot)}</b></div>`:''}</div>
+  <div class="nt">ימים שלא הגעת בהם נספרים כחוסר של 3:30 שעות. ${cfg.offset?'החוסרים הושלמו מהעודף שנצבר.':'העודף מחודשים קודמים מוצג בנפרד ולא קוזז.'}</div></div>`}
+
+let lib=null;
+const loadLib=()=>lib||(lib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='../lib/html2pdf.bundle.min.js';s.onload=res;s.onerror=()=>{lib=null;rej()};document.head.appendChild(s)}));
+$('pdf').onclick=async()=>{const btn=$('pdf');btn.disabled=true;$('msg').textContent='מכין PDF…';
+  try{const dlP=window.appkit?appkit.use('downloads'):Promise.resolve(null);await loadLib();
+    const host=$('rephost');host.innerHTML=reportHTML();await document.fonts.ready;
+    const[y,i]=cur,fn=`נוכחות כולל - ${names(y)[i-1].replace(/[׳"״]/g,'')} ${yearHeb(y).replace(/[׳"״]/g,'')}.pdf`;
+    const blob=await html2pdf().set({margin:[8,8,8,8],image:{type:'jpeg',quality:.96},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(host.firstElementChild.nextElementSibling||host.firstElementChild).outputPdf('blob');
+    host.innerHTML='';const dl=await dlP;
+    if(!dl){$('msg').textContent='ההורדה לא זמינה בתצוגה הזו. פתח את הדף בדפדפן ונסה שוב.';return}
+    await dl.save({filename:fn,data:blob});$('msg').textContent='הדו״ח הורד ✓'}
+  catch(e){const c=e&&e.code;$('msg').textContent=c==='declined'?'ההורדה בוטלה.':c==='host_unavailable'?'האפליקציה לא יכולה לשמור קבצים כאן – פתח את הדף בדפדפן.':'לא הצלחתי להכין את ה־PDF. נסה שוב.'}
+  finally{btn.disabled=false}};
+
+render();
+const start=window.appkit?appkit.use('db'):Promise.resolve(null);
+start.then(d=>{
+  if(!d){ready=true;setSave('השמירה לא זמינה בתצוגה הזו – הנתונים לא יישמרו');render();return}
+  db=d;const t=setTimeout(()=>setSave('הטעינה איטית…'),10000);
+  d.collection('months').onSnapshot(qs=>{clearTimeout(t);
+    for(const sn of qs.docs){const v=JSON.parse(JSON.stringify(sn.data()));const k=v.key||sn.id;if(!pend.has(k))months[k]={key:k,days:v.days||{}}}
+    if(!qs.metadata||!qs.metadata.fromCache||ready){ready=true;if(!pend.size)setSave('נשמר במכשיר הזה')}
+    const a=document.activeElement;if(a&&a.closest&&(a.closest('#list')||a.closest('#tlist'))&&a.tagName==='INPUT')renderSum();else render()},
+  ()=>{clearTimeout(t);setSave('לא הצלחתי לטעון את הנתונים');});
+  d.doc('cfg/main').onSnapshot(sn=>{if(sn.exists){cfg={...cfg,...JSON.parse(JSON.stringify(sn.data()))};render()}},()=>{});
+}).catch(()=>{ready=true;setSave('השמירה לא זמינה');render()});
+}
+</script>
+</body>
+</html>

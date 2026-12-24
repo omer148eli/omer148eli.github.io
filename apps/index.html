@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>האפליקציות שלי</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/sipurei-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="lib/pwa.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0f1624);--card:light-dark(#fff,#1a2436);--ink:light-dark(#17233a,#e9eef8);--mut:light-dark(#56617a,#a4b0c6);--line:light-dark(#dbe1ec,#2c3a52);--act:light-dark(#1d4f91,#8fbcff);--on:light-dark(#fff,#0f1624)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Heebo,Arial,sans-serif}
+main{max-width:620px;margin:0 auto;padding:28px 16px 48px}
+h1{font:800 32px/1.1 Heebo,Arial,sans-serif;margin:0 0 18px}h2{font-size:21px;line-height:1.2;margin:36px 0 6px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li a{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;color:inherit;text-decoration:none}
+li img{width:56px;height:56px;border-radius:13px;flex:none}li b{display:block;font-size:19px;line-height:1.25}li span{color:var(--mut);font-size:15px}
+p{margin:0 0 12px;color:var(--mut)}
+.b{display:flex;gap:10px;flex-wrap:wrap}
+button,.file{font:700 17px/1.2 Heebo,Arial,sans-serif;min-height:50px;padding:14px 18px;border-radius:12px;border:2px solid var(--act);background:var(--act);color:var(--on);cursor:pointer}
+.alt{background:none;color:var(--act)}
+:focus-visible,.file:focus-within{outline:3px solid #f08c00;outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#msg{min-height:28px;margin-top:14px;color:var(--ink);font-weight:500}#ask{margin-top:12px;border:2px solid #f08c00;border-radius:14px;padding:14px;background:var(--card)}#ask p{color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<h1>האפליקציות שלי</h1>
+<ul>
+<li><a href="sipurei/index.html"><img src="icons/sipurei-192.png" alt=""><div><b>מלקט הניצוצות</b><span>סיפורי מעשיות וחמשת העולמות</span></div></a></li>
+<li><a href="https://omer148eli.github.io/"><img src="icons/otzar-192.png" alt=""><div><b>אוצר ספרי קודש</b><span>ספרייה וחיפוש</span></div></a></li>
+<li><a href="kollel/index.html"><img src="icons/kollel-192.png" alt=""><div><b>נוכחות כולל</b><span>שעות לפי חודש עברי ודו״ח PDF</span></div></a></li>
+<li><a href="tikkun/index.html"><img src="icons/tikkun-192.png" alt=""><div><b>מונה תיקון הכללי</b><span>ספירה לקראת היעד השנתי</span></div></a></li>
+<li><a href="kesef/index.html"><img src="icons/kesef-192.png" alt=""><div><b>ספירת כסף</b><span>שטרות, מטבעות והיסטוריה</span></div></a></li>
+</ul>
+<h2>גיבוי ושחזור</h2>
+<p>הנתונים נשמרים רק במכשיר ובדפדפן הזה. כדאי להוריד גיבוי פעם בשבוע ולשמור אותו ב־Drive. הקובץ כולל את הכולל, התיקון הכללי, ספירת הכסף, ההתקדמות במשחק והסימניות באוצר. הספרים עצמם לא נכללים בו.</p>
+<div class="b"><button id="exp">הורד גיבוי</button><label class="file alt">שחזר מקובץ<input type="file" id="imp" accept=".json,application/json"></label></div>
+<div id="ask" hidden><p id="askt"></p><div class="b"><button id="yes">שחזר</button><button id="no" class="alt">ביטול</button></div></div>
+<div id="msg" role="status"></div>
+<p id="last"></p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),LAST='app-last-backup';
+const NAMES={'app:kollel':'נוכחות כולל','app:tikkun':'תיקון הכללי','app:kesef':'ספירת כסף'};
+const mine=k=>/^(app:|nitz-|maas-|money-|sifrei-kodesh-)/.test(k);
+const fmt=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const what=d=>{const a=Object.keys(NAMES).filter(k=>k in d).map(k=>NAMES[k]);if(Object.keys(d).some(k=>/^(nitz|maas)-/.test(k)))a.push('המשחק');if(Object.keys(d).some(k=>k.startsWith('sifrei')))a.push('סימניות האוצר');return a.join(', ')};
+const last=()=>{const t=+localStorage.getItem(LAST);$('last').textContent=t?'גיבוי אחרון: '+fmt(t):''};
+let ready=null;
+$('exp').onclick=()=>{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(mine(k))data[k]=localStorage.getItem(k)}
+  if(!Object.keys(data).length){$('msg').textContent='עוד אין כאן נתונים לגבות.';return}
+  const now=Date.now(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'my-apps-backup',version:1,at:now,data},null,1)],{type:'application/json'}));
+  a.download='גיבוי אפליקציות '+new Date(now-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  localStorage.setItem(LAST,now);last();$('msg').textContent='קובץ הגיבוי ירד למכשיר.'};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('ask').hidden=true;ready=null;
+  try{const j=JSON.parse(await f.text()),d=j.data;if(j.format!=='my-apps-backup'||!d||!Object.keys(d).length||!Object.entries(d).every(([k,v])=>mine(k)&&typeof v==='string'))throw 0;
+    for(const k in NAMES)if(k in d)JSON.parse(d[k]);
+    ready=d;$('msg').textContent='';$('askt').textContent='הגיבוי מ־'+fmt(j.at)+' כולל: '+what(d)+'. השחזור יחליף את מה שרשום עכשיו באפליקציות האלה במכשיר הזה.';$('ask').hidden=false;$('yes').focus()}
+  catch{$('msg').textContent='זה לא קובץ גיבוי של האפליקציות, או שהוא פגום. לא שיניתי כלום.'}};
+$('no').onclick=()=>{ready=null;$('ask').hidden=true;$('msg').textContent='השחזור בוטל.'};
+$('yes').onclick=()=>{if(!ready)return;const old={};try{for(const k in ready){old[k]=localStorage.getItem(k);localStorage.setItem(k,ready[k])}$('msg').textContent='שוחזר: '+what(ready)+'.'}
+  catch{for(const k in old)old[k]===null?localStorage.removeItem(k):localStorage.setItem(k,old[k]);$('msg').textContent='השחזור נכשל, והנתונים הקודמים נשארו.'}
+  ready=null;$('ask').hidden=true};
+last();
+}
+</script>
+</body></html>

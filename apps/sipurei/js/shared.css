@@ -1,0 +1,15 @@
+/* Shared by both games: sound rows, the phone/computer cards, and the computer layout of the buttons */
+.snd{display:grid;gap:4px;margin:12px 0 4px;padding:8px 14px;border-radius:15px;background:var(--row,#fff7e0);text-align:start}
+.snd>div{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 12px;align-items:center;padding:6px 0}.snd label{font-weight:800;font-size:17px}
+.snd button{position:relative;width:58px;height:44px;background:none;grid-row:span 2;padding:0}.snd button::before{content:"";position:absolute;inset:6px 0;border-radius:16px;background:#8d8177}.snd button i{position:absolute;top:10px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
+.snd button[aria-checked=true]::before{background:var(--sw,#2f7d5b)}.snd button[aria-checked=true] i{inset-inline-start:30px}
+.snd input{width:100%;height:34px;margin:0;accent-color:var(--sw,#2f7d5b);cursor:pointer;touch-action:pan-y}.snd input:disabled{opacity:.35}
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.devs button{display:grid;justify-items:center;gap:6px;padding:14px 8px 12px;border-radius:16px;background:var(--row,#fff7e0);box-shadow:0 4px 0 #0003;font-size:19px}.devs svg{width:74px;height:74px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.devs .f{fill:#ffd566;stroke:none}.devs small{font:400 14px/1.2 Assistant,Arial}.devs .sel{outline:4px solid var(--sw,#2f7d5b)}
+/* on a computer the round touch buttons become a small row of keys */
+.key{display:none}
+.pc #atk{display:none}
+.pc .ab,.pc .calm #dance{position:absolute;inset:auto auto 18px auto;width:66px;height:58px;border-radius:13px;font-size:13px;align-content:center;box-shadow:0 3px 0 #0007}
+.pc .ab .key{position:relative;display:block;font:800 21px/1 Arial,sans-serif;margin-bottom:3px}
+.pc #dance,.pc #clap,.pc #cry,.pc #fire,.pc #spin,.pc #leap,.pc #push{right:auto;bottom:18px;width:66px;height:58px}.pc #dance{left:18px}.pc #clap{left:92px}.pc #cry{left:166px}.pc #fire{left:240px}
+.pc #act{bottom:22px}
+.pc #spin{left:314px}.pc #leap{left:388px}.pc #push{left:462px}

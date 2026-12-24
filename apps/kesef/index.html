@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ספירת כסף</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1240e0"><link rel="icon" href="../icons/kesef-192.png"><link rel="apple-touch-icon" href="../icons/kesef-192.png"><script src="../lib/pwa.js"></script><script src="../lib/localdb.js" data-app="kesef"></script>
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--soft:light-dark(#eef2ff,#141a2e);--line:light-dark(#d7ddf3,#252d48);--mut:light-dark(#525a74,#a3abc6);--blue:#1240e0;--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:0 16px 40px}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+<style>
+header{background:var(--blue);color:#fff;position:sticky;top:0;z-index:2}
+header div{max-width:640px;margin:0 auto;padding:14px 16px 16px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;font-weight:500;opacity:.9}
+#total{font-size:44px;font-weight:800;line-height:1.05;direction:ltr}
+#total small{font-size:22px;font-weight:500;margin-inline-start:4px}
+</style>
+<style>.bsd{max-width:640px;margin:0 auto;padding:6px 16px 0;font-size:13px;opacity:.9;text-align:start}</style>
+<style>.mot{display:block;max-width:640px;margin:0 auto;padding:6px 16px 0;text-align:center;font-family:'Frank Ruhl Libre',serif}.mot small{display:block;font-size:14px;opacity:.85;letter-spacing:.02em}.mot q{display:block;font-size:24px;font-weight:700;line-height:1.3;quotes:"״" "״"}.mot q span{font-size:16px;font-weight:500;opacity:.85}.mot hr{width:60px;margin:8px auto 0;border:0;border-top:1px solid rgba(255,255,255,.5)}</style>
+<header><p class="bsd" style="margin:0">בס"ד&nbsp;&nbsp;ברה"ק</p><div class="mot"><small>אמר רבינו הקדוש</small><q>פרנסה נאר <span>(רק)</span> ביטחון</q><hr></div><div><h1>סכום הספירה</h1><span id="total">0.00<small>₪</small></span></div></header>
+<main>
+<style>
+#edb{background:#ff9f1c;color:#1a1200;border-radius:12px;margin-top:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+#edb[hidden]{display:none}
+#edb button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #1a1200;background:transparent;color:#1a1200;cursor:pointer;font-weight:700}
+details{background:var(--soft);border-radius:12px;margin:16px 0;padding:4px 14px}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+.pr{font-size:19px;line-height:1.7;margin:4px 0 12px}
+.pr b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+</style>
+<div id="edb" hidden><span id="edt"></span><button type="button" id="edc">בטל עריכה</button></div>
+<details>
+<summary>תפילה לפני הספירה</summary>
+<p class="pr"><b>לפני שמתחילים לספור</b>יְהִי רָצוֹן מִלְּפָנֶיךָ יְהֹוָה אֱלֹהֵינוּ שֶׁתִּשְׁלַח בְּרָכָה בְּמַעֲשֵׂה יָדֵינוּ וּבְמָמוֹן הַזֶּה</p>
+<p class="pr"><b>כשמתחילים לספור</b>בָּרוּךְ אַתָּה יְהֹוָה הַשּׁוֹלֵחַ בְּרָכָה בְּמָמוֹן הַזֶּה</p>
+</details>
+<style>
+h2{font-size:15px;color:var(--mut);font-weight:500;margin:22px 0 6px}
+.row{display:grid;grid-template-columns:64px auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.d{font-size:22px;font-weight:800;color:var(--blue);direction:ltr;text-align:start}
+:root[data-theme=dark] .d{color:#8da6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .d{color:#8da6ff}}
+.tg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tg button{border:0;background:transparent;color:var(--mut);padding:0 10px;min-height:44px;cursor:pointer;font-size:14px}
+.tg button.on{background:var(--blue);color:#fff}
+.f input{width:100%;font-size:18px;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);direction:ltr;text-align:right}
+.f input:focus-visible,button:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+.v{font-size:13px;color:var(--mut);margin-top:3px;min-height:18px}
+.v.w{color:var(--warn)}
+.bills{grid-template-columns:64px minmax(0,1fr)}
+</style>
+<h2>שטרות</h2>
+<div class="row bills"><span class="d">₪</span><div class="f"><input id="bills" inputmode="decimal" placeholder="סכום השטרות" aria-label="סכום השטרות"><div class="v" id="bv"></div></div></div>
+<h2>מטבעות · בחר לכל שורה אם אתה מזין כמות מטבעות או סכום בשקלים</h2>
+<div id="coins"></div>
+<style>
+.act{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.act button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.act button.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+#msg{font-size:14px;color:var(--mut);margin-top:8px;min-height:20px}
+</style>
+<style>
+#calc{background:var(--soft);border-radius:12px;padding:14px;margin-top:26px}
+#calc h2{margin:0 0 10px;color:var(--ink);font-weight:800;font-size:18px}
+.q{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.q button,.ad button,.st button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700}
+.ad{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.ops4{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ops4 button{border:0;border-radius:0;min-width:40px;padding:0;background:var(--bg);font-size:20px}
+.ops4 button.on{background:var(--blue);color:#fff}
+.ad input{width:100%;font-size:18px;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);direction:ltr;text-align:right}
+.ad>button{background:var(--blue);color:#fff;border-color:var(--blue)}
+#steps{margin:10px 0 0;padding:0;list-style:none}
+.st{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);direction:ltr}
+.st span{font-size:17px}
+.st button{min-height:36px;padding:0 10px;font-weight:500;font-size:14px}
+.res{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;flex-wrap:wrap}
+.res b{font-size:32px;font-weight:800;direction:ltr;color:var(--blue)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .res b{color:#8da6ff}}
+:root[data-theme=dark] .res b{color:#8da6ff}
+</style>
+<section id="calc">
+<h2>חישוב על הסכום</h2>
+<div class="q"><button type="button" data-q="2">חלק ל־2</button><button type="button" data-q="3">חלק ל־3</button><button type="button" data-q="4">חלק ל־4</button></div>
+<div class="ad"><div class="ops4" id="ops4"><button type="button" data-o="÷" class="on">÷</button><button type="button" data-o="×">×</button><button type="button" data-o="−">−</button><button type="button" data-o="+">+</button></div><input id="cv" inputmode="decimal" placeholder="מספר" aria-label="מספר לחישוב"><button type="button" id="addst">הוסף</button></div>
+<ul id="steps"></ul>
+<div class="res"><span>סכום סופי</span><b id="fin">0.00 ₪</b></div>
+</section>
+<div class="f" style="margin-top:22px"><input id="note" placeholder="הערה לספירה (לא חובה)" aria-label="הערה" style="direction:rtl;text-align:start"></div>
+<div class="act"><button id="save">שמור ספירה</button><button id="copy" class="sec">העתק</button><button id="clear" class="sec">נקה</button></div>
+<div id="msg" role="status"></div>
+<style>
+#hist h2{font-size:22px;color:var(--ink);font-weight:800;margin:36px 0 8px}
+.it{border-bottom:1px solid var(--line);padding:12px 0}
+.it .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.it .sum{font-size:24px;font-weight:800;direction:ltr}
+.it .dt{color:var(--mut);font-size:14px}
+.it .nt{font-weight:500}
+.it .fn{margin-top:4px;font-size:16px}
+.it .fn b{font-size:19px;color:var(--blue)}
+:root[data-theme=dark] .it .fn b{color:#8da6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .it .fn b{color:#8da6ff}}
+.it .br{font-size:14px;color:var(--mut);margin-top:4px}
+.it .ops{display:flex;gap:8px;margin-top:6px}
+.it .ops button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-size:14px}
+.it .ops button.del.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
+#empty{color:var(--mut)}
+</style>
+<section id="hist"><h2>היסטוריית ספירות</h2><div id="hstat" class="v"></div><div id="list"></div><p id="empty" hidden>עדיין אין ספירות שמורות.</p></section>
+</main>
+<nav style="padding:14px 16px 22px;text-align:center;font-size:14px;opacity:.85"><a href="../index.html" style="color:inherit;display:inline-block;padding:10px">לכל האפליקציות ולגיבוי</a></nav>
+<script>
+{
+const C=[[10,'sum'],[5,'sum'],[2,'sum'],[1,'sum'],[0.5,'cnt'],[0.1,'cnt']];
+const K='money-count-v1';
+let steps=[],op='÷',lastTot=0;
+const apply=(x,s)=>s.o==='÷'?x/s.v:s.o==='×'?x*s.v:s.o==='−'?x-s.v:x+s.v;
+const finOf=(a,S)=>Math.round(S.reduce(apply,a/100)*100);
+const nfmt=n=>Number(n).toLocaleString('he-IL',{maximumFractionDigits:2});
+function fin(){
+ const f=finOf(lastTot,steps);
+ document.getElementById('fin').textContent=fmt(f)+' ₪';
+ document.getElementById('steps').innerHTML=steps.map((s,i)=>`<li class="st"><span>${s.o} ${nfmt(s.v)}</span><button type="button" data-i="${i}">הסר</button></li>`).join('');
+ return f;
+}
+let st={bills:'',c:{}};
+try{const s=JSON.parse(localStorage.getItem(K));if(s)st=s}catch(e){}
+C.forEach(([d,m])=>{st.c[d]=st.c[d]||{m,v:''}});
+const lab=d=>d<1?(d===0.5?'½':'10 אג׳'):d;
+const fmt=a=>(a/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const box=document.getElementById('coins');
+box.innerHTML=C.map(([d])=>`<div class="row"><span class="d">${lab(d)}</span><div class="tg" data-d="${d}"><button type="button" data-m="cnt">כמות</button><button type="button" data-m="sum">סכום</button></div><div class="f"><input id="c${String(d).replace('.','_')}" data-d="${d}" inputmode="decimal" aria-label="מטבע ${d}"><div class="v"></div></div></div>`).join('');
+const num=s=>{s=String(s).trim().replace(',','.');if(s==='')return null;const n=Number(s);return isFinite(n)&&n>=0?n:NaN};
+function calc(){
+ let tot=0;
+ const b=num(st.bills),bv=document.getElementById('bv');
+ if(Number.isNaN(b)){bv.textContent='מספר לא תקין';bv.className='v w'}else{bv.textContent='';bv.className='v';if(b)tot+=Math.round(b*100)}
+ C.forEach(([d])=>{
+  const o=st.c[d],row=box.querySelector(`.tg[data-d="${d}"]`).parentNode,inp=row.querySelector('input'),v=row.querySelector('.v');
+  row.querySelectorAll('.tg button').forEach(x=>x.classList.toggle('on',x.dataset.m===o.m));
+  inp.placeholder=o.m==='cnt'?'כמה מטבעות':'סכום בשקלים';
+  const n=num(o.v),da=Math.round(d*100);v.className='v';v.textContent='';
+  if(n===null)return;
+  if(Number.isNaN(n)){v.textContent='מספר לא תקין';v.className='v w';return}
+  if(o.m==='cnt'){
+   if(!Number.isInteger(n)){v.textContent='כמות מטבעות חייבת להיות מספר שלם';v.className='v w';return}
+   const a=n*da;tot+=a;v.textContent=`${n} מטבעות = ${fmt(a)} ₪`;
+  }else{
+   const a=Math.round(n*100);tot+=a;
+   if(a%da){v.textContent=`הסכום לא מתחלק ב־${d} – כדאי לבדוק`;v.className='v w'}
+   else v.textContent=`${a/da} מטבעות`;
+  }
+ });
+ document.getElementById('total').innerHTML=fmt(tot)+'<small>₪</small>';
+ try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}
+ lastTot=tot;fin();
+ return tot;
+}
+const bi=document.getElementById('bills');bi.value=st.bills;
+bi.addEventListener('input',()=>{st.bills=bi.value;calc()});
+box.querySelectorAll('input').forEach(i=>{i.value=st.c[i.dataset.d].v;i.addEventListener('input',()=>{st.c[i.dataset.d].v=i.value;calc()})});
+box.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;st.c[b.parentNode.dataset.d].m=b.dataset.m;calc()});
+const msg=document.getElementById('msg'),note=document.getElementById('note');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parts(){
+ const P=[];const b=num(st.bills);if(b)P.push(['שטרות',b+' ₪']);
+ C.forEach(([d])=>{const o=st.c[d],n=num(o.v);if(n)P.push([String(lab(d)),o.m==='cnt'?n+' מטבעות':n+' ₪'])});
+ return P;
+}
+const cv=document.getElementById('cv');
+document.getElementById('ops4').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;op=b.dataset.o;document.querySelectorAll('#ops4 button').forEach(x=>x.classList.toggle('on',x===b))});
+const addStep=(o,v)=>{if(v===null||Number.isNaN(v)||(o==='÷'&&v===0)){msg.textContent='מספר לא תקין';return}steps.push({o,v});fin();msg.textContent=''};
+document.getElementById('addst').addEventListener('click',()=>{addStep(op,num(cv.value));cv.value=''});
+cv.addEventListener('keydown',e=>{if(e.key==='Enter'){addStep(op,num(cv.value));cv.value=''}});
+document.querySelector('#calc .q').addEventListener('click',e=>{const b=e.target.closest('button');if(b)addStep('÷',+b.dataset.q)});
+document.getElementById('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){steps.splice(+b.dataset.i,1);fin()}});
+const stepTxt=S=>(S||[]).map(s=>s.o+' '+nfmt(s.v)).join(' ');
+let editId=null,editT=0;
+const saveBtn=document.getElementById('save'),edb=document.getElementById('edb');
+function setEdit(x){editId=x?x.id:null;editT=x?x.t:0;edb.hidden=!x;saveBtn.textContent=x?'עדכן ספירה':'שמור ספירה';if(x)document.getElementById('edt').textContent='עורך ספירה מ־'+dfmt(x.t)}
+document.getElementById('edc').addEventListener('click',()=>{clearForm();msg.textContent='העריכה בוטלה'});
+const LBL={'10':10,'5':5,'2':2,'1':1,'½':0.5,'10 אג׳':0.1};
+function loadItem(x){
+ clearForm();
+ (x.p||[]).forEach(([k,v])=>{const n=parseFloat(v);if(k==='שטרות'){st.bills=String(n);bi.value=st.bills;return}const d=LBL[k];if(d===undefined)return;st.c[d]={m:/מטבעות/.test(v)?'cnt':'sum',v:String(n)};box.querySelector(`input[data-d="${d}"]`).value=st.c[d].v});
+ note.value=x.n||'';steps=(x.s||[]).map(s=>({o:s.o,v:s.v}));
+ calc();setEdit(x);window.scrollTo({top:0,behavior:'smooth'});
+}
+function clearForm(){setEdit(null);steps=[];st.bills='';bi.value='';note.value='';C.forEach(([d])=>{st.c[d].v=''});box.querySelectorAll('input').forEach(i=>i.value='');calc()}
+document.getElementById('clear').addEventListener('click',()=>{clearForm();msg.textContent='נוקה'});
+document.getElementById('copy').addEventListener('click',async()=>{
+ const t=calc(),L=parts().map(p=>p.join(': '));L.push(`סכום: ${fmt(t)} ₪`);
+ if(steps.length)L.push(`חישוב: ${stepTxt(steps)}`,`סכום סופי: ${fmt(finOf(t,steps))} ₪`);
+ try{await navigator.clipboard.writeText(L.join('\n'));msg.textContent='הועתק'}catch(e){msg.textContent='לא הצלחתי להעתיק'}
+});
+/* history */
+let items=[],db=null,base=null;
+const LK='money-history-v1';
+const list=document.getElementById('list'),hstat=document.getElementById('hstat'),empty=document.getElementById('empty');
+const dfmt=t=>new Date(t).toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function render(){
+ items.sort((a,b)=>b.t-a.t);
+ empty.hidden=items.length>0;
+ list.innerHTML=items.map(x=>`<div class="it" data-id="${esc(x.id)}"><div class="top"><span class="sum">${fmt(x.a)} ₪</span><span class="dt">${esc(dfmt(x.t))}</span></div>${x.n?`<div class="nt">${esc(x.n)}</div>`:''}${x.s&&x.s.length?`<div class="fn">${esc(stepTxt(x.s))} ← סכום סופי: <b>${fmt(x.f)} ₪</b></div>`:''}<div class="br">${(x.p||[]).map(p=>esc(p[0])+': '+esc(p[1])).join(' · ')}</div><div class="ops"><button type="button" class="ed">ערוך</button><button type="button" class="cp">העתק</button><button type="button" class="del">מחק</button></div></div>`).join('');
+}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(items))}catch(e){}}
+function loadLocal(){try{items=JSON.parse(localStorage.getItem(LK))||[]}catch(e){items=[]}render()}
+document.getElementById('save').addEventListener('click',async()=>{
+ const a=calc();if(!a){msg.textContent='אין מה לשמור';return}
+ const wasEdit=!!editId;
+ const x={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:editId?editT:Date.now(),a,n:note.value.trim(),p:parts(),s:steps.slice(),f:finOf(a,steps)};
+ if(db&&base){
+  try{await db.doc(base+'/'+x.id).set({t:x.t,a:x.a,n:x.n,p:x.p.map(p=>({k:p[0],v:p[1]})),s:x.s,f:x.f});}catch(e){msg.textContent='השמירה נכשלה, נסה שוב';return}
+ }else{items=items.filter(i=>i.id!==x.id);items.push(x);saveLocal();render()}
+ clearForm();msg.textContent=wasEdit?'הספירה עודכנה':'הספירה נשמרה';
+});
+list.addEventListener('click',async e=>{
+ const it=e.target.closest('.it');if(!it)return;const id=it.dataset.id,x=items.find(i=>i.id===id);if(!x)return;
+ if(e.target.classList.contains('ed')){loadItem(x);msg.textContent='';return}
+ if(e.target.classList.contains('cp')){
+  const L=(x.p||[]).map(p=>p.join(': '));L.push(`סכום: ${fmt(x.a)} ₪`);
+  if(x.s&&x.s.length)L.push(`חישוב: ${stepTxt(x.s)}`,`סכום סופי: ${fmt(x.f)} ₪`);L.unshift(dfmt(x.t)+(x.n?' – '+x.n:''));
+  try{await navigator.clipboard.writeText(L.join('\n'));msg.textContent='הועתק'}catch(er){msg.textContent='לא הצלחתי להעתיק'}
+ }else if(e.target.classList.contains('del')){
+  const b=e.target;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='בטוח? לחץ שוב';setTimeout(()=>{b.classList.remove('arm');b.textContent='מחק'},4000);return}
+  if(id===editId)clearForm();
+  if(db&&base){try{await db.doc(base+'/'+id).delete()}catch(er){msg.textContent='המחיקה נכשלה'}}
+  else{items=items.filter(i=>i.id!==id);saveLocal();render()}
+ }
+});
+hstat.textContent='טוען…';
+(async()=>{
+ const to=setTimeout(()=>{if(!db){hstat.textContent='ההיסטוריה נשמרת רק בדפדפן הזה';loadLocal()}},10000);
+ try{
+  const d=await appkit.use('db'),u=await appkit.use('user');
+  if(!d||!u)throw 0;
+  const id=await u.id();if(!id)throw 0;
+  db=d;base='data/users/'+id;clearTimeout(to);
+  db.collection(base).onSnapshot(s=>{
+   hstat.textContent='';
+   items=s.docs.map(doc=>{const v=doc.data();return{id:doc.id,t:v.t,a:v.a,n:v.n,p:(v.p||[]).map(p=>[p.k,p.v]),s:v.s||[],f:v.f}});
+   render();
+  },()=>{hstat.textContent='לא הצלחתי לטעון את ההיסטוריה'});
+ }catch(e){clearTimeout(to);db=null;hstat.textContent='ההיסטוריה נשמרת רק בדפדפן הזה';loadLocal()}
+})();
+calc();
+}
+</script>
+</body>
+</html>
