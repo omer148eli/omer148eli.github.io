@@ -518,7 +518,6 @@ async function idbPut(b) {
   if (b.stub) await ensure(b);
   const r = await idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b.upath, src: b.src, locs: b.locs, paras: b.paras,
     ix: IDX_VER, nb: b.nb, off: b.off, db: b.db, doff: b.doff }));
-  await idbTx("readwrite", st => st.put(catOf(b)), "cat");
   return r;
 }
 const idbAll = () => idbTx("readonly", st => st.getAll());
@@ -527,8 +526,8 @@ const idbCount = () => idbTx("readonly", st => st.count());
 const idbGet = id => idbTx("readonly", st => st.get(id));
 const idbBatch = (after, n) => idbTx("readonly", st => st.getAll(after == null ? null : IDBKeyRange.lowerBound(after, true), n));
 const idbPutCats = list => idbTx("readwrite", st => { for (const c of list) st.put(c); }, "cat");
-const idbDel = async id => { await idbTx("readwrite", st => st.delete(id), "cat"); return idbTx("readwrite", st => st.delete(id)); };
-const idbClear = async () => { await idbTx("readwrite", st => st.clear(), "cat"); return idbTx("readwrite", st => st.clear()); };
+const idbDel = id => idbTx("readwrite", st => st.delete(id));
+const idbClear = () => idbTx("readwrite", st => st.clear());
 // A book from its card: everything but the text, which ensure() brings in when needed.
 function stubOf(c) {
   const b = { id: c.id, name: c.name, cat: c.cat, path: c.path, upath: c.upath, src: c.src, np: c.np, hd: c.hd, stub: true, paras: null, locs: [] };
@@ -2011,21 +2010,12 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
 (async function init() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   $("summary").textContent = "טוען את הספרייה…";
-  const late = setTimeout(() => { if (!UI.ready) $("summary").textContent = "טוען את הספרייה… אם זה נמשך, סגור עותקים אחרים של האפליקציה (גם לשוניות בכרום) ופתח שוב."; }, 6000);
-  const count = await idbCount();
-  const cats = count ? await Promise.race([idbAllCat(), new Promise(r => setTimeout(() => r(null), 4000))]) : null;
+  const late = setTimeout(() => { if (!UI.ready) $("summary").textContent = "טוען את הספרייה… אם זה נמשך, סגור עותקים אחרים של האפליקציה (גם לשוניות בכרום) ופתח שוב."; }, 15000);
+  const saved = await idbAll();
   clearTimeout(late);
   let bg = null;
-  if (count && cats && cats.length === count) {
-    // fast path: the cards only; the texts follow in the background
-    S.books = cats.map(stubOf); S.demo = false; LD.total = S.books.length;
-    const want = new Set([RC.last && RC.last.book]); try { want.add(localStorage.getItem(DSK)); } catch (e) {}
-    const daily = S.books.find(b => want.has(b.id)) || S.books.find(b => /ליקוטי מוהר/.test(b.name));
-    await Promise.all(S.books.filter(b => want.has(b.id) || b === daily).map(ensure));
-    bg = loadAllTexts;
-  } else if (count) {
-    // first opening after this update: read everything once and write the cards
-    const saved = await idbAll();
+  if (saved && saved.length) {
+    // all books are read in full when the app opens
     const upgrade = saved.filter(b => !hasIndex(b));
     S.books = []; S.demo = false;
     for (let k = 0; k < saved.length; k++) {
@@ -2033,7 +2023,7 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
       if (k % 5 === 4) { $("summary").textContent = `טוען את הספרייה… ${k + 1} / ${saved.length}`; await tick(); }
     }
     LD.total = LD.done = S.books.length;
-    bg = async () => { await idbPutCats(S.books.filter(b => hasIndex(b)).map(catOf)); for (const b of upgrade) { await idbPut(b); await tick(); } };
+    if (upgrade.length) bg = async () => { for (const b of upgrade) { await idbPut(b); await tick(); } };
   }
   else { S.books = demoBooks(); S.demo = true; $("q").value = "קורין את שמע"; }
   // Opening the app again starts a new search. Only within the same visit (the phone reloaded the page in the
