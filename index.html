@@ -235,6 +235,7 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
 .bm:hover, .bm[aria-pressed="true"] { opacity: 1; color: var(--accent); }
 .bm svg { width: 18px; height: 18px; display: block; }
 .bm[aria-pressed="true"] svg path { fill: currentColor; }
+#results .sep { list-style: none; margin: 18px 0 6px; padding: 8px 14px; border-radius: 10px; background: var(--gold-soft); color: var(--ink); font-weight: 700; font-size: 15px; border-inline-start: 4px solid var(--gold); }
 .pacts { display: flex; flex-direction: column; }
 .bm.cp { padding-top: 2px; }
 .sheet .locline.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); padding: 4px 10px; border-radius: 6px; }
@@ -811,10 +812,11 @@ function makeScorer(pos, base) {
       }
       score += 60 / (1 + span) + (phrase ? 100 : 0);
     }
-    return { score, span };
+    return { score, span, found: lists.filter(l => l.length).length };
   };
 }
 let searchGen = 0;
+const PARTIAL_MAX = 5000;
 async function runSearch() {
   const gen = ++searchGen;
   const raw = $("q").value.trim();
@@ -826,7 +828,7 @@ async function runSearch() {
   const keys = t => whole ? " " + t.n + " " : t.n;
   const pk = pos.map(keys), nk = neg.map(keys);
   const t0 = performance.now();
-  const hits = [];
+  const hits = [], partial = [];
   // Regex path (loose spelling, or whole word that may carry the prefixes ו ה ב כ ל מ ש). The longest term is the anchor.
   const base = t => loose ? looseKey(t.n) : escRe(t.n);
   const useRe = loose || whole;
@@ -842,12 +844,23 @@ async function runSearch() {
     if (cat && b.cat !== cat) continue;
     if (bookSel && b.id !== bookSel) continue;
     const blob = scope === "dh" ? b.db : b.nb, off = scope === "dh" ? b.doff : b.off;
+    const full = new Set();
     const push = i => {
       const r = scorer(blob.substring(off[i], off[i + 1] - 1));
       if (near && r.span > near) return;
-      hits.push([b, i, r.score + (b.paras[i][3] ? 15 : 0)]);
+      full.add(i); hits.push([b, i, r.score + (b.paras[i][3] ? 15 : 0)]);
     };
     if (useRe) findInRe(blob, off, pr, nr, push); else findIn(blob, off, pk, nk, push);
+    // Partial matches (only some of the words): listed after every full match, under a divider.
+    if (pos.length > 1 && partial.length < PARTIAL_MAX) {
+      const seen = new Set();
+      const addP = i => {
+        if (full.has(i) || seen.has(i) || partial.length >= PARTIAL_MAX) return; seen.add(i);
+        const r = scorer(blob.substring(off[i], off[i + 1] - 1));
+        partial.push([b, i, r.score + r.found * 1000 + (b.paras[i][3] ? 15 : 0) - 1e7, true]);
+      };
+      for (let k = 0; k < pos.length; k++) { if (useRe) findInRe(blob, off, [pr[k]], nr, addP); else findIn(blob, off, [pk[k]], nk, addP); }
+    }
     if (performance.now() - slice > 16) {
       if (!painted && hits.length >= 20) { renderResults(); painted = true; } else if (painted) renderSummary();
       await tick();
@@ -858,6 +871,8 @@ async function runSearch() {
   if (gen !== searchGen) return;
   // best matches first: whole phrase, then words close together, then whole words; ties keep the book order
   hits.sort((a, b) => b[2] - a[2]);
+  S.q.full = hits.length;
+  partial.sort((a, b) => b[2] - a[2]); for (const x of partial) hits.push(x);
   S.q.running = false; S.q.ms = performance.now() - t0;
   renderResults();
 }
@@ -943,8 +958,9 @@ function renderSummary() {
   const sum = $("summary"); sum.textContent = "";
   const n = document.createElement("span");
   const cnt = S.results.length.toLocaleString("he");
+  const pc = S.q.full != null ? S.results.length - S.q.full : 0;
   n.textContent = S.q.running ? `מחפש… ${cnt} תוצאות עד עכשיו`
-    : S.results.length ? `${cnt} תוצאות (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים, בטל \"מילה שלמה\" או הגדל את המרחק בין המילים.";
+    : S.results.length ? (pc ? (S.q.full ? `${S.q.full.toLocaleString("he")} תוצאות עם כל המילים + ${pc.toLocaleString("he")} חלקיות` : `${pc.toLocaleString("he")} תוצאות חלקיות`) : `${cnt} תוצאות`) + ` (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים, בטל \"מילה שלמה\" או הגדל את המרחק בין המילים.";
   sum.append(n);
   const counts = new Map();
   for (const [b] of S.results) counts.set(b, (counts.get(b) || 0) + 1);
@@ -961,7 +977,12 @@ function appendResults() {
   const ol = $("results"); const re = S.q.re;
   const end = Math.min(S.list.length, S.shown + 50);
   for (let k = S.shown; k < end; k++) {
-    const [b, i] = S.list[k]; const p = b.paras[i];
+    const [b, i, , part] = S.list[k]; const p = b.paras[i];
+    if (part && (k === 0 || !S.list[k - 1][3])) {
+      const sep = document.createElement("li"); sep.className = "sep";
+      sep.textContent = k === 0 ? "לא נמצא מקור עם כל המילים. תוצאות חלקיות (לא כל המילים):" : "תוצאות חלקיות (לא כל המילים)";
+      ol.append(sep);
+    }
     const li = document.createElement("li"); li.className = "res"; li.tabIndex = 0;
     const src = document.createElement("div"); src.className = "src";
     const bk = document.createElement("span"); bk.className = "book"; bk.textContent = b.name;
