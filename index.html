@@ -71,6 +71,8 @@ button, input, select { font: inherit; color: inherit; }
 
 .band { background: radial-gradient(120% 140% at 85% -20%, var(--band-2) 0%, var(--band) 60%); color: var(--band-ink); position: relative; border-bottom: 3px solid var(--gold); box-shadow: 0 4px 24px rgb(10 20 50 / .18); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
 .band .wrap { padding-block: 28px 22px; display: grid; gap: 16px; }
+.band .wrap > *, .band .brand > * { min-width: 0; }
+.tabs { overflow-x: auto; scrollbar-width: none; }
 .logo { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .logo .logo-img { background: var(--logo) center/cover; width: 58px; height: 58px; flex: none; border-radius: 14px; box-shadow: 0 0 0 1px rgb(233 191 92 / .45), 0 4px 18px rgb(240 138 36 / .28); }
 .logo .tag .src { font-family: var(--f-ui); font-size: .78em; opacity: .75; color: var(--band-ink); white-space: nowrap; }
@@ -89,7 +91,8 @@ button, input, select { font: inherit; color: inherit; }
 .searchbox button { border: 0; border-radius: 14px; padding: 0 24px; background: linear-gradient(180deg, #fbe3a0, #e2b04a); color: #2a1d05; font-weight: 700; font-size: 17px; cursor: pointer; box-shadow: 0 3px 12px rgb(226 176 74 / .35); transition: transform .15s, box-shadow .2s; }
 .searchbox button:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgb(226 176 74 / .45); }
 .opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; }
-.opts label { display: inline-flex; gap: 6px; align-items: center; }
+.opts label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.search-ui > * { min-width: 0; }
 .opts .book-pick input { background: var(--surface); color: var(--ink); border: 0; border-radius: 6px; padding: 3px 8px; width: 230px; max-width: 60vw; }
 .toc-search { display: flex; gap: 8px; }
 .toc-search input { flex: 1; min-width: 0; font-family: var(--f-text); font-size: 18px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
@@ -110,6 +113,10 @@ main .wrap { padding-block: 20px 60px; display: grid; gap: 16px; }
 .summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: 14px; }
 .chip b { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; margin-inline-start: 4px; }
+.summary .bylab { width: 100%; margin-top: 4px; font-weight: 600; }
+.summary .more-b { font-weight: 700; color: var(--accent); }
+.didyou { width: 100%; font-size: 16px; color: var(--ink); margin-top: 6px; }
+.didyou .chip { font-size: 16px; font-weight: 700; color: var(--accent); }
 .chip { transition: border-color .2s, background .2s; }
 .chip:hover { border-color: var(--gold); }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -156,7 +163,7 @@ mark { background: linear-gradient(180deg, transparent 30%, var(--mark) 30%); co
 
 /* reader */
 .sheet-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; }
-.sheet { position: fixed; top: 0; bottom: 0; left: 0; width: min(720px, 100%); background: var(--bg); z-index: 21; display: grid; grid-template-rows: auto 1fr auto; box-shadow: 0 0 40px rgb(0 0 0 / .25); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); }
+.sheet { position: fixed; top: 0; bottom: 0; left: 0; width: min(720px, 100%); background: var(--bg); z-index: 21; display: grid; grid-template-rows: auto 1fr auto auto; box-shadow: 0 0 40px rgb(0 0 0 / .25); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); }
 .sheet header { background: var(--surface); border-bottom: 3px solid var(--gold); padding: 14px 18px; display: flex; gap: 10px; align-items: flex-start; }
 .sheet header .t { flex: 1; min-width: 0; }
 .sheet header h2 { margin: 0; font-family: var(--f-display); font-size: 22px; }
@@ -166,7 +173,9 @@ mark { background: linear-gradient(180deg, transparent 30%, var(--mark) 30%); co
 .sheet .p.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); }
 .rbar { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--line); }
 .rbar .rtools { display: flex; gap: 6px; }
-.rbar .btn { padding: 6px 12px; font-weight: 600; }
+.rbar .btn { padding: 6px 10px; font-weight: 600; }
+.rbar .rtools { gap: 4px; }
+@media (max-width: 420px) { .rbar { padding: 8px 6px; gap: 4px; } .rbar .btn { padding: 6px 7px; font-size: 14px; } }
 .rbar #r-nik[aria-pressed="false"] { text-decoration: line-through; color: var(--muted); }
 .home { display: grid; gap: 12px; }
 .hcard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; box-shadow: var(--shadow); display: grid; gap: 8px; animation: rise .35s ease both; }
@@ -236,6 +245,32 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
 .bm svg { width: 18px; height: 18px; display: block; }
 .bm[aria-pressed="true"] svg path { fill: currentColor; }
 #results .sep { list-style: none; margin: 18px 0 6px; padding: 8px 14px; border-radius: 10px; background: var(--gold-soft); color: var(--ink); font-weight: 700; font-size: 15px; border-inline-start: 4px solid var(--gold); }
+.seg { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.seg button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+.seg span { opacity: .75; font-weight: 400; }
+.pmenu { position: absolute; inset-inline: 10px; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 3; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 16px; box-shadow: 0 -8px 30px rgb(0 0 0 / .22); padding: 12px 14px; display: grid; gap: 10px; animation: rise .2s ease both; }
+.pmenu .ph { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+.pmenu .ph span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pmenu .acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pmenu .acts button { font: inherit; font-size: 13px; display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.pmenu .acts button b { font-size: 20px; line-height: 1; font-weight: 400; }
+.pmenu .cols { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.pmenu .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+.pmenu .sw[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface) inset; }
+.pmenu .sw.none { background: var(--bg); font-size: 15px; color: var(--muted); }
+.pmenu textarea { font: inherit; font-size: 16px; min-height: 90px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); color: var(--ink); resize: vertical; }
+.pmenu .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.hl-y { background: color-mix(in srgb, #f7d84a 45%, transparent); } .hl-g { background: color-mix(in srgb, #7ccf86 40%, transparent); }
+.hl-b { background: color-mix(in srgb, #7fb2f0 40%, transparent); } .hl-p { background: color-mix(in srgb, #f39ac0 40%, transparent); }
+.sw.hl-y { background: #f7d84a; } .sw.hl-g { background: #7ccf86; } .sw.hl-b { background: #7fb2f0; } .sw.hl-p { background: #f39ac0; }
+.pnote { grid-column: 1 / -1; margin: -4px 10px 4px; padding: 6px 12px; border-inline-start: 3px solid var(--gold); background: color-mix(in srgb, var(--gold-soft) 50%, transparent); border-radius: 8px; font-size: 15px; cursor: pointer; white-space: pre-wrap; }
+.sheet .p.speaking { outline: 2px solid var(--accent); }
+.ttsbar { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 6px 12px; background: var(--gold-soft); font-weight: 600; }
+.rbar #r-auto[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); }
+.res .ntxt { font-size: 15px; border-inline-start: 3px solid var(--gold); padding: 4px 10px; white-space: pre-wrap; }
+.daily .dsel { font: inherit; font-size: 14px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--bg); color: var(--ink); }
+.daily .snip { font-family: var(--f-text); font-size: 17px; line-height: 1.7; }
 .pacts { display: flex; flex-direction: column; }
 .bm.cp { padding-top: 2px; }
 .sheet .locline.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); padding: 4px 10px; border-radius: 6px; }
@@ -274,8 +309,9 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
     </div>
     <div id="search-ui" class="search-ui">
     <form class="searchbox" id="form" role="search">
-      <input id="q" type="search" autocomplete="off" placeholder="הקלד מילים, אותיות או &quot;ביטוי מדויק&quot;" aria-label="חיפוש">
+      <input id="q" type="search" autocomplete="off" list="q-dl" placeholder="הקלד מילים, אותיות או &quot;ביטוי מדויק&quot;" aria-label="חיפוש">
       <button type="submit">חפש</button>
+      <datalist id="q-dl"></datalist>
     </form>
     <div class="opts">
       <label>חפש ב:
@@ -284,10 +320,12 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
       <label><input type="checkbox" id="whole"> מילה שלמה בלבד</label>
       <label>מרחק בין המילים: <select id="near"><option value="0">באותה פסקה</option><option value="1">צמודות</option><option value="3">עד 3 מילים</option><option value="5">עד 5 מילים</option><option value="10">עד 10 מילים</option></select></label>
       <label title="תפילה = תפלה, אפילו = אפלו"><input type="checkbox" id="loose" checked> התעלם מכתיב מלא/חסר (ו׳ וי׳)</label>
+      <label title='הקב"ה = הקדוש ברוך הוא, השם = ה׳, אלקים = אלהים'><input type="checkbox" id="abbr" checked> כולל ראשי תיבות ושמות נרדפים</label>
+      <label title="התבודדות = להתבודד, מתבודד, התבודד"><input type="checkbox" id="stem"> כל הנטיות של המילה</label>
       <label>תחום: <select id="cat"><option value="">הכל</option></select></label>
       <label class="book-pick">ספר: <input id="book-q" type="search" list="book-dl" autocomplete="off" placeholder="כל הספרים (הקלד שם ספר)" aria-label="בחר ספר לחיפוש"><datalist id="book-dl"></datalist><select id="book" hidden><option value="">כל הספרים</option></select></label>
     </div>
-    <div class="hint">ניקוד, טעמים, גרשיים ואותיות סופיות לא משנים. <code>"שמע ישראל"</code> לביטוי מדויק, <code>-מילה</code> כדי להוציא מילה.</div>
+    <div class="hint">ניקוד, טעמים, גרשיים ואותיות סופיות לא משנים. <code>"שמע ישראל"</code> לביטוי מדויק, <code>-מילה</code> כדי להוציא מילה, <code>שמחה או ששון</code> לאחת מהמילים.</div>
     </div>
   </div>
 </div>
@@ -329,8 +367,17 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
   </div>
 
   <div class="wrap" id="view-bm" hidden>
-    <p class="empty" id="bm-empty">עדיין אין סימניות. בזמן קריאה בספר לוחצים על סימן הסימנייה שליד הקטע, והוא נשמר כאן.</p>
-    <ol class="results" id="bm-list"></ol>
+    <div class="seg" id="bm-seg" role="tablist">
+      <button data-k="bm" aria-selected="true">סימניות <span id="seg-bm"></span></button>
+      <button data-k="nt" aria-selected="false">הערות <span id="seg-nt"></span></button>
+      <button data-k="hl" aria-selected="false">הדגשות <span id="seg-hl"></span></button>
+    </div>
+    <div id="pane-bm">
+      <p class="empty" id="bm-empty">עדיין אין סימניות. בזמן קריאה בספר לוחצים על סימן הסימנייה שליד הקטע, והוא נשמר כאן.</p>
+      <ol class="results" id="bm-list"></ol>
+    </div>
+    <div id="pane-nt" hidden><ol class="results" id="nt-list"></ol></div>
+    <div id="pane-hl" hidden><ol class="results" id="hl-list"></ol></div>
   </div>
 
   <div class="wrap" id="view-lib" hidden>
@@ -375,12 +422,16 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
     <button class="x" id="r-close" aria-label="סגור">✕</button>
   </header>
   <div class="body" id="r-body"></div>
+  <div class="pmenu" id="pmenu" hidden role="dialog" aria-label="פעולות על הקטע"></div>
+  <div class="ttsbar" id="ttsbar" hidden><span>🔊 מקריא…</span><button class="btn" id="tts-stop">עצור הקראה</button></div>
   <footer class="rbar">
     <button class="btn" id="r-prev" title="לכותרת הקודמת">‹ הקודם</button>
     <span class="rtools">
       <button class="btn" id="r-small" aria-label="הקטן גופן" title="הקטן גופן">א-</button>
       <button class="btn" id="r-big" aria-label="הגדל גופן" title="הגדל גופן">א+</button>
       <button class="btn" id="r-nik" aria-pressed="true" title="הצג או הסתר ניקוד">נִקּוּד</button>
+      <button class="btn" id="r-auto" aria-pressed="false" title="גלילה אוטומטית (לחיצה נוספת מגבירה מהירות)">▶</button>
+      <button class="btn" id="r-full" title="מסך מלא" aria-label="מסך מלא">⛶</button>
     </span>
     <button class="btn" id="r-next" title="לכותרת הבאה">הבא ›</button>
   </footer>
@@ -408,11 +459,11 @@ const FILL = "[\\u0591-\\u05C7\"'`״׳]*";
 // The first and last letter of each word stay as typed. "תפילה" → ת[וי]*פ[וי]*ל[וי]*ה matches both "תפילה" and "תפלה".
 function looseLetters(w) { return [...w].filter((c, i, a) => i === 0 || i === a.length - 1 || (c !== "ו" && c !== "י")); }
 function looseKey(n) { return n.split(" ").map(w => looseLetters(w).map(escRe).join("[וי]*")).join(" "); }
-function termSrc(t, whole, loose) {
+function termSrc(t, whole, loose, noPref) {
   const sep = loose ? FILL + "(?:[\\u05D5\\u05D9]" + FILL + ")*" : FILL;
   const body = t.split(" ").map(w => (loose ? looseLetters(w) : [...w]).map(c => CLS[c] || escRe(c)).join(sep)).join(FILL + "[^\\u05D0-\\u05EAA-Za-z0-9]+") + FILL;
   if (!whole) return body;
-  return "(?<![\\u05D0-\\u05EAA-Za-z0-9][\\u0591-\\u05C7\"'`״׳]*)(?:[והבכלמש]" + FILL + "){0,3}" + body + "(?!" + FILL + "[\\u05D0-\\u05EAA-Za-z0-9])";
+  return "(?<![\\u05D0-\\u05EAA-Za-z0-9][\\u0591-\\u05C7\"'`״׳]*)" + (noPref ? "" : "(?:[והבכלמש]" + FILL + "){0,3}") + body + "(?!" + FILL + "[\\u05D0-\\u05EAA-Za-z0-9])";
 }
 
 /* ---------- state ---------- */
@@ -730,16 +781,66 @@ async function importItems(list) {
 function setProgress(txt, frac) { $("prog-now").textContent = txt; $("prog-bar").style.width = Math.round(frac * 100) + "%"; }
 
 /* ---------- search ---------- */
-function parseQuery(q) {
-  const terms = [];
-  q = q.replace(/(^|\s)(-?)"([^"]+)"(?=\s|$)/g, (m, sp, neg, ph) => { terms.push({ neg: !!neg, raw: ph, phrase: true }); return " "; });
-  for (const w of q.split(/\s+/)) {
-    if (!w) continue;
-    const neg = w.startsWith("-") && w.length > 1;
+// Abbreviations and other names for the same thing. Each group is searched as one: any member finds all the others.
+const ABBR_SRC = [
+  ['הקב"ה', "הקדוש ברוך הוא"], ['השי"ת', "השם יתברך", "ה' יתברך"], ["השם", "ה'"], ['ית"ש', "יתברך שמו"],
+  ["אלקים", "אלהים", "אלוקים"], ["אלקינו", "אלהינו", "אלוקינו"], ["ר'", "רבי"], ['רבנו ז"ל', "רבנו זכרונו לברכה"],
+  ['מוהר"ן', "מורנו הרב רבי נחמן"], ['ליקו"מ', 'ליקוטי מוהר"ן'], ['ליקו"ה', "ליקוטי הלכות"], ['הבעש"ט', "הבעל שם טוב"],
+  ['ז"ל', "זכרונו לברכה"], ['זצ"ל', "זכר צדיק לברכה"], ['זי"ע', "זכותו יגן עלינו"], ['ע"ה', "עליו השלום"],
+  ['ב"ה', "ברוך השם"], ['ע"י', "על ידי"], ['כ"ש', "כל שכן"], ['אא"כ', "אלא אם כן"], ["וכו'", "וכולי"], ['וגו\'', "וגומר"],
+  ['ת"ח', "תלמיד חכם"], ['ת"ח', "תלמידי חכמים"], ['ר"ל', "רחמנא ליצלן"], ['ר"ל', "רוצה לומר"], ['א"י', "ארץ ישראל"],
+  ['אדה"ר', "אדם הראשון"], ['שב"ק', "שבת קודש"], ['יו"ט', "יום טוב"], ['ר"ה', "ראש השנה"], ['יוה"כ', "יום הכיפורים"],
+  ['ר"ח', "ראש חודש"], ['ש"ס', "שישה סדרים"], ['רז"ל', "רבותינו זכרונם לברכה"], ['חז"ל', "חכמינו זכרונם לברכה"],
+  ['בעה"ב', "בעל הבית"], ['בע"ח', "בעלי חיים"], ['יצה"ר', "יצר הרע"], ['יצ"ט', "יצר טוב"], ['הנ"ל', "הנזכר לעיל"],
+];
+const ABBR = new Map();
+for (const g of ABBR_SRC) { const ns = g.map(x => norm(x).trim()); for (const n of ns) ABBR.set(n, [...new Set([...(ABBR.get(n) || [n]), ...ns])]); }
+const ABBR_MULTI = [...ABBR.keys()].filter(k => k.includes(" ")).sort((a, b) => b.length - a.length);
+// "All forms of the word": strip the usual prefixes and endings to a core, e.g. התבודדות → בודד (finds להתבודד, מתבודד).
+function stemOf(n) {
+  let w = n;
+  const h = w.match(/^[ושכלב]{0,2}(?:לה|ה|מ|נ|י|א|ת)ת(.{3,})$/); if (h) w = h[1];
+  const x = w.replace(/(?:ותיהם|ותיכם|ותינו|ותיו|ותיה|ותי|ות|ים|יהם|יכם|ינו|יו|יה|הם|כם|נו|תי|תם|ה|ת|ו|י)$/, "");
+  if (x.length >= 3) w = x;
+  return w.length >= 3 ? w : n;
+}
+function parseQuery(q, opt = {}) {
+  let terms = [];
+  for (const m of q.matchAll(/(-?)"([^"]+)"(?=\s|$)|\S+/g)) {
+    if (m[2] != null) { terms.push({ neg: !!m[1], raw: m[2], phrase: true }); continue; }
+    const w = m[0]; const neg = w.startsWith("-") && w.length > 1;
     terms.push({ neg, raw: neg ? w.slice(1) : w });
   }
   for (const t of terms) t.n = norm(t.raw).trim();
-  return terms.filter(t => t.n);
+  terms = terms.filter(t => t.n);
+  // two words that together are a known name ("הקדוש ברוך הוא") become one term
+  if (opt.abbr) for (let k = 0; k < terms.length; k++) {
+    if (terms[k].neg || terms[k].phrase) continue;
+    for (const ph of ABBR_MULTI) {
+      const ws = ph.split(" "); if (k + ws.length > terms.length) continue;
+      if (ws.every((w, j) => !terms[k + j].neg && !terms[k + j].phrase && terms[k + j].n === w)) { terms.splice(k, ws.length, { raw: ws.join(" "), n: ph, phrase: true }); break; }
+    }
+  }
+  // "שמחה או ששון" (or שמחה | ששון): either word
+  const out = [];
+  for (let k = 0; k < terms.length; k++) {
+    const t = terms[k];
+    if ((t.n === "או" || t.raw === "|") && !t.phrase && out.length && k + 1 < terms.length && !out[out.length - 1].neg && !terms[k + 1].neg) {
+      const prev = out[out.length - 1], nx = terms[++k];
+      prev.alts = [...(prev.alts || [prev.n]), nx.n]; prev.raw += " או " + nx.raw; prev.or = true; continue;
+    }
+    if (t.raw === "|") continue;
+    out.push(t);
+  }
+  for (const t of out) {
+    const list = t.alts || [t.n];
+    t.alts = list.map(n => ({ n, ab: false }));
+    if (opt.abbr) for (const n of list) for (const x of ABBR.get(n) || []) if (!t.alts.some(a => a.n === x)) t.alts.push({ n: x, ab: true });
+    if (opt.abbr && t.alts.some(a => a.ab)) for (const a of t.alts) a.ab = true;
+    if (opt.stem && !t.neg) for (const a of t.alts) if (!a.ab && !a.n.includes(" ")) { const c = stemOf(a.n); if (c !== a.n) a.core = c; }
+    t.multi = t.alts.length > 1 || t.alts.some(a => a.core);
+  }
+  return out;
 }
 function findIn(blob, off, pk, nk, cb) {
   let anchor = pk[0];
@@ -784,29 +885,30 @@ function findInRe(blob, off, pr, nr, cb) {
 // inside another word; several terms score by how close they are, most when they stand together in the typed order.
 const PREF = "[והבכלמש]{0,3}";
 function makeScorer(pos, base) {
-  const res = pos.map(t => new RegExp(base(t), "g")), words = pos.map(t => t.n.split(" ").length);
+  const res = pos.map(t => new RegExp(base(t), "g"));
   return s => {
     const starts = []; for (let k = 0; k < s.length; k++) if (s.charCodeAt(k) === 32 && k + 1 < s.length && s.charCodeAt(k + 1) !== 32) starts.push(k + 1);
     const wordAt = at => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= at) lo = m; else hi = m - 1; } return lo; };
     let score = 0; const lists = [];
     for (const re of res) {
-      re.lastIndex = 0; const list = []; let m, best = 0;
+      re.lastIndex = 0; const list = [], wc = []; list.wc = wc; let m, best = 0;
       while ((m = re.exec(s)) && list.length < 30) {
         if (!m[0]) { re.lastIndex++; continue; }
         const st = m.index, en = st + m[0].length, wi = wordAt(st);
         const whole = s.charCodeAt(en) === 32 && /^[והבכלמש]{0,3}$/.test(s.slice(starts[wi], st));
-        best = Math.max(best, whole ? (st === starts[wi] ? 12 : 10) : 3); list.push(wi);
+        best = Math.max(best, whole ? (st === starts[wi] ? 12 : 10) : 3); list.push(wi); let c = 1; for (let q = m[0].indexOf(" "); q >= 0; q = m[0].indexOf(" ", q + 1)) c++; wc.push(c);
       }
       score += best + Math.min(list.length, 5); lists.push(list);
     }
     let span = 0;
     if (lists.length > 1 && lists.every(l => l.length)) {
       span = Infinity; let phrase = false;
-      for (const a of lists[0]) {
-        let mx = 0, inOrder = true, at = a + words[0];
+      for (let ai = 0; ai < lists[0].length; ai++) {
+        const a = lists[0][ai];
+        let mx = 0, inOrder = true, at = a + lists[0].wc[ai];
         for (let k = 1; k < lists.length; k++) {
           let d = Infinity; for (const x of lists[k]) d = Math.min(d, Math.abs(x - a));
-          mx = Math.max(mx, d); if (!lists[k].includes(at)) inOrder = false; at += words[k];
+          mx = Math.max(mx, d); const j = lists[k].indexOf(at); if (j < 0) inOrder = false; else at += lists[k].wc[j];
         }
         span = Math.min(span, mx); if (inOrder) phrase = true;
       }
@@ -817,11 +919,13 @@ function makeScorer(pos, base) {
 }
 let searchGen = 0;
 const PARTIAL_MAX = 5000;
+const WCH = "[\\u05D0-\\u05EA\\u0591-\\u05C7\"'`״׳]*";
 async function runSearch() {
   const gen = ++searchGen;
   const raw = $("q").value.trim();
   const whole = $("whole").checked, loose = $("loose").checked, scope = $("scope").value, cat = $("cat").value, bookSel = $("book").value;
-  const terms = parseQuery(raw);
+  const abbr = $("abbr").checked, stem = $("stem").checked;
+  const terms = parseQuery(raw, { abbr, stem });
   const pos = terms.filter(t => !t.neg), neg = terms.filter(t => t.neg);
   S.results = []; S.shown = 0; S.filterBook = "";
   if (!pos.length || pos.every(t => t.n.length < 2 && pos.length === 1)) { S.q = null; renderResults(); return; }
@@ -830,14 +934,18 @@ async function runSearch() {
   const t0 = performance.now();
   const hits = [], partial = [];
   // Regex path (loose spelling, or whole word that may carry the prefixes ו ה ב כ ל מ ש). The longest term is the anchor.
-  const base = t => loose ? looseKey(t.n) : escRe(t.n);
-  const useRe = loose || whole;
-  const lk = t => new RegExp(whole ? " " + PREF + base(t) + " " : base(t));
+  const one = n => loose ? looseKey(n) : escRe(n);
+  const altSrc = a => a.core ? "(?<= )[^ ]*" + one(a.core) + "[^ ]*(?= )"
+    : a.ab ? "(?<= )" + (a.n.length <= 2 ? "" : PREF) + one(a.n) + "(?= )"
+    : whole ? "(?<= )" + PREF + one(a.n) + "(?= )" : one(a.n);
+  const base = t => t.alts.length > 1 ? "(?:" + t.alts.map(altSrc).join("|") + ")" : altSrc(t.alts[0]);
+  const useRe = loose || whole || terms.some(t => t.multi);
+  const lk = t => new RegExp(base(t));
   const pr = useRe ? pos.slice().sort((a, b) => b.n.length - a.n.length).map(lk) : null, nr = useRe ? neg.map(lk) : null;
   const bookHits = S.books.filter(b => useRe ? pr.every(r => r.test(b.nn)) : pk.every(k => b.nn.indexOf(k) >= 0));
   const near = +$("near").value || 0;
   const scorer = makeScorer(pos, base);
-  S.q = { pos, whole, ms: 0, bookHits, running: true, re: new RegExp(pos.map(t => termSrc(t.n, whole, loose)).join("|"), "gi") };
+  S.q = { pos, whole, ms: 0, bookHits, running: true, re: new RegExp(pos.flatMap(t => t.alts.map(a => a.core ? WCH + termSrc(a.core, false, loose) + WCH : termSrc(a.n, whole || a.ab, loose, a.ab && a.n.length <= 2))).join("|"), "gi") };
   S.results = hits;
   let painted = false, slice = performance.now();
   for (const b of S.books) {
@@ -852,7 +960,7 @@ async function runSearch() {
     };
     if (useRe) findInRe(blob, off, pr, nr, push); else findIn(blob, off, pk, nk, push);
     // Partial matches (only some of the words): listed after every full match, under a divider.
-    if (pos.length > 1 && partial.length < PARTIAL_MAX) {
+    if (pos.length > 1 && partial.length < PARTIAL_MAX && hits.length < 3000) {
       const seen = new Set();
       const addP = i => {
         if (full.has(i) || seen.has(i) || partial.length >= PARTIAL_MAX) return; seen.add(i);
@@ -872,6 +980,7 @@ async function runSearch() {
   // best matches first: whole phrase, then words close together, then whole words; ties keep the book order
   hits.sort((a, b) => b[2] - a[2]);
   S.q.full = hits.length;
+  if (!hits.length && !S.demo) suggestFix(gen, raw);
   partial.sort((a, b) => b[2] - a[2]); for (const x of partial) hits.push(x);
   S.q.running = false; S.q.ms = performance.now() - t0;
   renderResults();
@@ -919,6 +1028,34 @@ function renderResults() {
   S.shown = 0; appendResults();
 }
 // Opening screen: continue reading, recent books, recent searches, bookmarks. Returns false when there is nothing to show yet.
+// Daily study: one section a day from a book of your choice, in order (the same section all day).
+const DSK = "sifrei-kodesh-daily";
+function dailyUnits(b) {
+  const hs = headsOf(b);
+  if (hs.length >= 3) { const lv = new Map(); for (const h of hs) lv.set(h.lvl, (lv.get(h.lvl) || 0) + 1);
+    const lvl = [...lv.keys()].sort((a, c) => a - c).find(l => lv.get(l) >= 3) ?? hs[0].lvl;
+    return hs.filter(h => h.lvl === lvl).map(h => ({ i: h.i, where: h.path })); }
+  const out = []; for (let i = 0; i < b.paras.length; i += 5) out.push({ i, where: locOf(b, i) }); return out;
+}
+function dailyCard(card) {
+  const real = S.books.filter(b => !String(b.id).startsWith("demo/")); if (!real.length) return;
+  let id = ""; try { id = localStorage.getItem(DSK) || ""; } catch (e) {}
+  const b = real.find(x => x.id === id) || real.find(x => /ליקוטי מוהר/.test(x.name)) || real.find(x => RC.books.includes(x.id)) || real[0];
+  const units = dailyUnits(b); if (!units.length) return;
+  const now = new Date(), day = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(2026, 0, 1)) / 864e5);
+  const u = units[((day % units.length) + units.length) % units.length];
+  const c = card("cont daily", "לימוד יומי");
+  const bk = document.createElement("div"); bk.className = "bk"; bk.textContent = b.name;
+  const wh = document.createElement("div"); wh.className = "where"; wh.textContent = u.where + " · " + now.toLocaleDateString("he", { weekday: "long", day: "numeric", month: "long" });
+  let j = u.i; while (j < b.paras.length - 1 && b.paras[j][3]) j++;
+  const sn = document.createElement("div"); sn.className = "snip"; const t = shown(b.paras[j][0]); sn.textContent = t.length > 230 ? t.slice(0, t.lastIndexOf(" ", 230)) + " …" : t;
+  const row = document.createElement("div"); row.className = "row";
+  const go = document.createElement("button"); go.className = "btn primary"; go.textContent = "ללמוד עכשיו"; go.onclick = () => openReader(b, u.i, "goto");
+  const sel = document.createElement("select"); sel.className = "dsel"; sel.id = "daily-book"; sel.setAttribute("aria-label", "ספר ללימוד היומי");
+  for (const x of real.slice().sort((a, c) => a.name.localeCompare(c.name, "he"))) sel.append(new Option(x.name, x.id, false, x === b));
+  sel.onchange = () => { try { localStorage.setItem(DSK, sel.value); } catch (e) {} renderHome(); };
+  row.append(go, sel); c.append(bk, wh, sn, row);
+}
 function renderHome() {
   const box = $("home"); box.textContent = "";
   const byId = id => S.books.find(b => b.id === id);
@@ -934,6 +1071,7 @@ function renderHome() {
     const go = document.createElement("button"); go.className = "btn primary"; go.textContent = "המשך מאיפה שעצרתי"; go.onclick = () => openReader(last, i, "goto");
     row.append(go); c.append(bk, wh, row);
   }
+  dailyCard(card);
   const books = RC.books.map(byId).filter(b => b && b !== last).slice(0, 6);
   if (books.length) {
     const c = card("", "ספרים אחרונים"); const row = document.createElement("div"); row.className = "row";
@@ -965,14 +1103,88 @@ function renderSummary() {
   const counts = new Map();
   for (const [b] of S.results) counts.set(b, (counts.get(b) || 0) + 1);
   if (counts.size > 1) {
-    [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([b, c]) => {
+    const all = [...counts].sort((a, b) => b[1] - a[1]);
+    const lab = document.createElement("span"); lab.className = "bylab"; lab.textContent = `לפי ספר (${all.length}):`; sum.append(lab);
+    all.slice(0, S.allBooks ? all.length : 8).forEach(([b, c]) => {
       const ch = document.createElement("button"); ch.className = "chip"; ch.setAttribute("aria-pressed", S.filterBook === b.id);
       ch.append(b.name); const bb = document.createElement("b"); bb.textContent = c.toLocaleString("he"); ch.append(bb);
       ch.onclick = () => { S.filterBook = S.filterBook === b.id ? "" : b.id; S.shown = 0; renderResults(); };
       sum.append(ch);
     });
+    if (all.length > 8) { const mo = document.createElement("button"); mo.className = "chip more-b"; mo.textContent = S.allBooks ? "פחות ספרים ▴" : `עוד ${all.length - 8} ספרים ▾`; mo.onclick = () => { S.allBooks = !S.allBooks; renderSummary(); }; sum.append(mo); }
+  }
+  if (S.q.fix && !S.q.running) {
+    const f = document.createElement("div"); f.className = "didyou"; f.append("אולי התכוונת ל: ");
+    const bt = document.createElement("button"); bt.className = "chip"; bt.textContent = S.q.fix; bt.onclick = () => { $("q").value = S.q.fix; runSearch(); };
+    f.append(bt, "?"); sum.append(f);
   }
 }
+/* ---------- words of the library: completion while typing, and "did you mean" ---------- */
+let WORDS = null, wordsP = null;
+function buildWords() {
+  if (WORDS) return Promise.resolve(WORDS);
+  if (wordsP) return wordsP;
+  wordsP = (async () => {
+    const m = new Map(); let t = performance.now();
+    for (const b of S.books) {
+      if (String(b.id).startsWith("demo/")) continue;
+      const nb = b.nb; let i = 1;
+      while (i < nb.length) {
+        const j = nb.indexOf(" ", i); if (j < 0) break;
+        if (j - i >= 2) { const w = nb.slice(i, j); m.set(w, (m.get(w) || 0) + 1); }
+        i = j + 1;
+        if (performance.now() - t > 30) { await tick(); t = performance.now(); }
+      }
+    }
+    const arr = []; for (const [w, c] of m) if (c > 1 || w.length < 9) arr.push([w, c]);
+    arr.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    WORDS = { arr, map: m }; wordsP = null; return WORDS;
+  })();
+  return wordsP;
+}
+function completions(prefix, max = 8) {
+  if (!WORDS || prefix.length < 2) return [];
+  const a = WORDS.arr; let lo = 0, hi = a.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid][0] < prefix) lo = mid + 1; else hi = mid; }
+  const out = [];
+  for (let k = lo; k < a.length && k < lo + 20000 && a[k][0].startsWith(prefix); k++) out.push(a[k]);
+  return out.sort((x, y) => y[1] - x[1]).slice(0, max).map(x => x[0]);
+}
+function editDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+}
+// For each typed word that the library does not have, the most common library word one or two letters away.
+async function suggestFix(gen, raw) {
+  const W = await buildWords(); if (gen !== searchGen || !S.q) return;
+  let changed = false;
+  const fixed = raw.replace(/[^\s"|]+/g, w => {
+    if (w.startsWith("-") || w === "או") return w;
+    const n = norm(w).trim(); if (n.length < 3 || n.includes(" ") || W.map.has(n)) return w;
+    const max = n.length >= 6 ? 2 : 1; let best = null, bc = 0, bd = 9;
+    for (const [x, c] of W.arr) { if (Math.abs(x.length - n.length) > max) continue; const d = editDist(n, x, max); if (d <= max && (d < bd || (d === bd && c > bc))) { best = x; bc = c; bd = d; } }
+    if (!best) return w; changed = true; return best;
+  });
+  if (changed && fixed !== raw) { S.q.fix = fixed; renderSummary(); }
+}
+let dlT;
+$("q").addEventListener("focus", () => { if (!S.demo) buildWords(); });
+$("q").addEventListener("input", () => {
+  clearTimeout(dlT); dlT = setTimeout(() => {
+    const v = $("q").value, dl = $("q-dl"); dl.textContent = "";
+    const m = v.match(/^(.*?)(\S+)$/); if (!m || !WORDS) return;
+    const pre = norm(m[2]).trim(); if (pre.length < 2 || pre.includes(" ")) return;
+    const seen = new Set();
+    for (const q of RC.qs) if (q.startsWith(v) && q !== v && !seen.has(q)) { seen.add(q); dl.append(new Option(q)); }
+    for (const w of completions(pre)) { const full = m[1] + w; if (full !== v && !seen.has(full)) { seen.add(full); dl.append(new Option(full)); } }
+  }, 120);
+});
 function appendResults() {
   const ol = $("results"); const re = S.q.re;
   const end = Math.min(S.list.length, S.shown + 50);
@@ -1041,16 +1253,20 @@ function renderReader(scroll) {
     if (p[3]) { const h = document.createElement("div"); h.className = "locline" + (i === R.hit ? " hit" : ""); h.textContent = shown(p[0]); h.dataset.i = i; body.append(h); lastLoc = null; if (i === R.hit) hitEl = h; continue; }
     if (loc !== lastLoc && loc && (i === R.from || b.src === "pdf")) { const h = document.createElement("div"); h.className = "locline"; h.textContent = loc; body.append(h); }
     lastLoc = loc;
-    const el = document.createElement("p"); el.className = "p" + (i === R.hit ? " hit" : "");
+    const hl = HL[pkey(b, i)];
+    const el = document.createElement("p"); el.className = "p" + (i === R.hit ? " hit" : "") + (hl ? " hl-" + hl.c : "");
     if (re) highlightInto(el, shown(p[0]), re); else el.textContent = shown(p[0]);
     const row = document.createElement("div"); row.className = "prow"; row.dataset.i = i;
-    const acts = document.createElement("span"); acts.className = "pacts"; acts.append(bmButton(b, i), copyButton(b, i));
-    row.append(el, acts); body.append(row); if (i === R.hit) hitEl = el;
+    const acts = document.createElement("span"); acts.className = "pacts"; acts.append(bmButton(b, i), moreButton(b, i));
+    row.append(el, acts);
+    const nt = NT[pkey(b, i)];
+    if (nt) { const d = document.createElement("div"); d.className = "pnote"; d.textContent = "✎ " + nt.note; d.title = "ערוך הערה"; d.onclick = () => openMenu(b, i, "note"); row.append(d); }
+    body.append(row); if (i === R.hit) hitEl = el;
   }
   if (R.to < b.paras.length) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "המשך לקרוא"; bt.onclick = () => { R.to = Math.min(b.paras.length, R.to + 60); renderReader(false); }; nv.append(bt); body.append(nv); }
   if (scroll) { if (hitEl) hitEl.scrollIntoView({ block: "center" }); else body.scrollTop = 0; }
 }
-function closeReader() { noteLast(); $("sheet").hidden = true; $("sheet-bg").hidden = true; if (UI.tab === "search" && !S.q) renderResults(); }
+function closeReader() { closeMenu(); stopTTS(); setAuto(0); noteLast(); $("sheet").hidden = true; $("sheet-bg").hidden = true; if (UI.tab === "search" && !S.q) renderResults(); }
 function noteLast() { if (!R.b || $("sheet").hidden || String(R.b.id).startsWith("demo/")) return; RC.last = { book: R.b.id, i: readerTop(), at: Date.now() }; saveRC(); }
 // Next / previous heading at the level of the section being read.
 function chapterJump(dir) {
@@ -1077,7 +1293,7 @@ $("r-toc").onclick = () => { const b = R.b; closeReader(); showTOC(b); };
 const BMK = "sifrei-kodesh-bookmarks";
 let BM = [];
 try { BM = JSON.parse(localStorage.getItem(BMK) || "[]"); if (!Array.isArray(BM)) BM = []; } catch (e) { BM = []; }
-function persistBM() { try { localStorage.setItem(BMK, JSON.stringify(BM)); } catch (e) {} $("bm-count").textContent = BM.length ? `(${BM.length})` : ""; }
+function persistBM() { try { localStorage.setItem(BMK, JSON.stringify(BM)); } catch (e) {} $("bm-count").textContent = BM.length ? `(${BM.length})` : ""; if ($("seg-bm")) $("seg-bm").textContent = BM.length ? `(${BM.length})` : ""; }
 const isBM = (b, i) => BM.some(m => m.book === b.id && m.i === i);
 const BM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.2L6 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function bmButton(b, i) {
@@ -1109,6 +1325,146 @@ function copyButton(b, i) {
   bt.onclick = async () => { const ok = await copyText(shown(b.paras[i][0]) + "\n" + sourceOf(b, i)); toast(ok ? "הקטע הועתק" : "ההעתקה לא הצליחה"); };
   return bt;
 }
+const MORE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>';
+function moreButton(b, i) {
+  const bt = document.createElement("button"); bt.className = "bm cp"; bt.innerHTML = MORE_SVG;
+  bt.title = "העתקה, שיתוף, הערה, הדגשה והקראה"; bt.setAttribute("aria-label", "עוד פעולות על הקטע");
+  bt.onclick = e => { e.stopPropagation(); openMenu(b, i); };
+  return bt;
+}
+/* notes and highlights (saved on this device), keyed by book and paragraph */
+const NTK = "sifrei-kodesh-notes", HLK = "sifrei-kodesh-marks";
+let NT = {}, HL = {};
+try { NT = JSON.parse(localStorage.getItem(NTK) || "{}") || {}; } catch (e) { NT = {}; }
+try { HL = JSON.parse(localStorage.getItem(HLK) || "{}") || {}; } catch (e) { HL = {}; }
+const pkey = (b, i) => b.id + "|" + i;
+const saveNT = () => { try { localStorage.setItem(NTK, JSON.stringify(NT)); } catch (e) {} renderSaved(); };
+const saveHL = () => { try { localStorage.setItem(HLK, JSON.stringify(HL)); } catch (e) {} renderSaved(); };
+const placeOf = (b, i) => ({ book: b.id, name: b.name, i, loc: sourceOf(b, i).slice(b.name.length + 3, -1) || locOf(b, i), snip: b.paras[i][0].slice(0, 200), at: Date.now() });
+const COLORS = [["y", "צהוב"], ["g", "ירוק"], ["b", "כחול"], ["p", "ורוד"]];
+function closeMenu() { const m = $("pmenu"); m.hidden = true; m.textContent = ""; }
+function rerenderKeep() { const top = readerTop(); renderReader(false); const el = $("r-body").querySelector(`[data-i="${top}"]`); if (el) el.scrollIntoView({ block: "start" }); }
+function openMenu(b, i, mode) {
+  const m = $("pmenu"); m.textContent = ""; m.hidden = false;
+  const k = pkey(b, i), text = () => shown(b.paras[i][0]) + "\n" + sourceOf(b, i);
+  const head = document.createElement("div"); head.className = "ph";
+  const t = document.createElement("span"); t.textContent = sourceOf(b, i);
+  const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.setAttribute("aria-label", "סגור"); x.onclick = closeMenu;
+  head.append(t, x); m.append(head);
+  if (mode === "note") {
+    const ta = document.createElement("textarea"); ta.id = "note-ta"; ta.placeholder = "כתוב כאן הערה, חידוש או הארה על הקטע"; ta.value = NT[k] ? NT[k].note : "";
+    const row = document.createElement("div"); row.className = "row";
+    const sv = document.createElement("button"); sv.className = "btn primary"; sv.textContent = "שמור הערה";
+    sv.onclick = () => { const v = ta.value.trim(); if (v) NT[k] = Object.assign(NT[k] || placeOf(b, i), { note: v, at: Date.now() }); else delete NT[k]; saveNT(); closeMenu(); rerenderKeep(); toast(v ? "ההערה נשמרה" : "ההערה נמחקה"); };
+    row.append(sv);
+    if (NT[k]) { const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "מחק הערה"; del.onclick = () => { delete NT[k]; saveNT(); closeMenu(); rerenderKeep(); toast("ההערה נמחקה"); }; row.append(del); }
+    const cn = document.createElement("button"); cn.className = "btn"; cn.textContent = "ביטול"; cn.onclick = closeMenu; row.append(cn);
+    m.append(ta, row); ta.focus(); return;
+  }
+  const acts = document.createElement("div"); acts.className = "acts";
+  const act = (icon, label, fn) => { const bt = document.createElement("button"); const ic = document.createElement("b"); ic.textContent = icon; bt.append(ic, label); bt.onclick = fn; acts.append(bt); };
+  act("⧉", "העתק", async () => { const ok = await copyText(text()); closeMenu(); toast(ok ? "הקטע הועתק" : "ההעתקה לא הצליחה"); });
+  act("✆", "וואטסאפ", () => { const url = "https://wa.me/?text=" + encodeURIComponent(text()); closeMenu(); const w = window.open(url, "_blank"); if (!w) location.href = url; });
+  act("✎", NT[k] ? "ערוך הערה" : "הוסף הערה", () => openMenu(b, i, "note"));
+  act("🔊", "הקרא מכאן", () => { closeMenu(); startTTS(b, i); });
+  m.append(acts);
+  const cols = document.createElement("div"); cols.className = "cols"; cols.append("הדגשה:");
+  for (const [c, name] of COLORS) {
+    const sw = document.createElement("button"); sw.className = "sw hl-" + c; sw.title = name; sw.setAttribute("aria-label", "הדגש ב" + name); sw.setAttribute("aria-pressed", !!HL[k] && HL[k].c === c);
+    sw.onclick = () => { HL[k] = Object.assign(placeOf(b, i), { c }); saveHL(); closeMenu(); rerenderKeep(); };
+    cols.append(sw);
+  }
+  if (HL[k]) { const no = document.createElement("button"); no.className = "sw none"; no.textContent = "✕"; no.title = "בלי הדגשה"; no.setAttribute("aria-label", "הסר הדגשה"); no.onclick = () => { delete HL[k]; saveHL(); closeMenu(); rerenderKeep(); }; cols.append(no); }
+  m.append(cols);
+}
+$("r-body").addEventListener("click", e => { if (!$("pmenu").hidden && !e.target.closest(".pacts, .pnote")) closeMenu(); });
+
+/* read aloud (the phone's own Hebrew voice) */
+const TTS = { on: false, b: null, i: 0, q: [] };
+function hebVoice() { try { return speechSynthesis.getVoices().find(v => /^he|^iw/i.test(v.lang)); } catch (e) { return null; } }
+function chunks(t) { const out = []; let cur = ""; for (const part of t.split(/(?<=[.:;!?,])\s+/)) { if ((cur + " " + part).length > 220 && cur) { out.push(cur); cur = part; } else cur = cur ? cur + " " + part : part; } if (cur) out.push(cur); return out; }
+function startTTS(b, i) {
+  if (!("speechSynthesis" in window)) { toast("הדפדפן הזה לא תומך בהקראה"); return; }
+  stopTTS(); TTS.on = true; TTS.b = b; TTS.i = i; TTS.q = [];
+  if (!hebVoice()) toast("אם אין קול: הגדרות הטלפון ← המרת טקסט לדיבור ← עברית");
+  $("ttsbar").hidden = false; speakNext();
+}
+function speakNext() {
+  if (!TTS.on) return;
+  const b = TTS.b;
+  if (!TTS.q.length) {
+    if (TTS.i >= b.paras.length) { stopTTS(); return; }
+    const i = TTS.i++; TTS.q = chunks(stripNik(b.paras[i][0]));
+    if (R.b === b) {
+      if (i >= R.to) { R.to = Math.min(b.paras.length, i + 40); renderReader(false); }
+      document.querySelectorAll(".sheet .speaking").forEach(e => e.classList.remove("speaking"));
+      const row = $("r-body").querySelector(`[data-i="${i}"]`); const el = row && (row.querySelector(".p") || row);
+      if (el) { el.classList.add("speaking"); el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    }
+    if (!TTS.q.length) { speakNext(); return; }
+  }
+  const u = new SpeechSynthesisUtterance(TTS.q.shift()); u.lang = "he-IL"; const v = hebVoice(); if (v) u.voice = v; u.rate = 0.95;
+  u.onend = () => speakNext(); u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") { toast("ההקראה נעצרה"); stopTTS(); } };
+  speechSynthesis.speak(u);
+}
+function stopTTS() { const was = TTS.on; TTS.on = false; try { if (was) speechSynthesis.cancel(); } catch (e) {} $("ttsbar").hidden = true; document.querySelectorAll(".sheet .speaking").forEach(e => e.classList.remove("speaking")); }
+$("tts-stop").onclick = stopTTS;
+
+/* automatic scrolling: each press is faster, the fourth stops; touching the text pauses it */
+const AS = { v: 0, raf: 0, last: 0, hold: false, acc: 0 };
+const AS_SPEED = [0, 18, 32, 55]; // pixels per second at normal font size
+function setAuto(v) {
+  AS.v = v; cancelAnimationFrame(AS.raf); const bt = $("r-auto");
+  bt.setAttribute("aria-pressed", v > 0); bt.textContent = v ? "▶".repeat(v) : "▶";
+  if (!v) return;
+  AS.last = performance.now(); AS.acc = 0;
+  const step = now => {
+    const dt = Math.min(100, now - AS.last); AS.last = now;
+    if (!AS.hold) { AS.acc += AS_SPEED[AS.v] * RP.fs * dt / 1000; const px = Math.floor(AS.acc); if (px) { const body = $("r-body"); body.scrollTop += px; AS.acc -= px; if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) { if (R.to < R.b.paras.length) { R.to = Math.min(R.b.paras.length, R.to + 60); const t = body.scrollTop; renderReader(false); body.scrollTop = t; } else { setAuto(0); toast("הגעת לסוף הספר"); return; } } } }
+    AS.raf = requestAnimationFrame(step);
+  };
+  AS.raf = requestAnimationFrame(step);
+}
+$("r-auto").onclick = () => { const v = (AS.v + 1) % 4; setAuto(v); toast(v ? ["", "גלילה איטית", "גלילה בינונית", "גלילה מהירה"][v] : "הגלילה נעצרה"); };
+let holdT;
+for (const ev of ["touchstart", "pointerdown", "wheel"]) $("r-body").addEventListener(ev, () => { if (!AS.v) return; AS.hold = true; clearTimeout(holdT); holdT = setTimeout(() => { AS.hold = false; }, 2500); }, { passive: true });
+/* full screen */
+$("r-full").hidden = !document.fullscreenEnabled;
+$("r-full").onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (e) { toast("מסך מלא לא זמין כאן"); } };
+
+/* the saved lists: bookmarks, notes, highlights */
+function savedList(ol, items, kind) {
+  ol.textContent = "";
+  if (!items.length) { ol.innerHTML = `<li class="empty">${kind === "nt" ? "עדיין אין הערות. בזמן קריאה לוחצים על ⋯ שליד הקטע ← \"הוסף הערה\"." : "עדיין אין הדגשות. בזמן קריאה לוחצים על ⋯ שליד הקטע ובוחרים צבע."}</li>`; return; }
+  for (const m of items) {
+    const li = document.createElement("li"); li.className = "res" + (kind === "hl" ? "" : ""); li.tabIndex = 0;
+    const src = document.createElement("div"); src.className = "src";
+    const bk = document.createElement("span"); bk.className = "book"; bk.textContent = m.name;
+    const lc = document.createElement("span"); lc.className = "loc"; lc.textContent = m.loc || "";
+    const dt = document.createElement("span"); dt.className = "cat"; dt.textContent = new Date(m.at).toLocaleDateString("he");
+    const sp = document.createElement("span"); sp.style.flex = "1";
+    const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.setAttribute("aria-label", kind === "nt" ? "מחק הערה" : "הסר הדגשה");
+    const key = m.book + "|" + m.i;
+    x.onclick = e => { e.stopPropagation(); if (kind === "nt") { delete NT[key]; saveNT(); } else { delete HL[key]; saveHL(); } };
+    src.append(bk, lc, dt, sp, x); li.append(src);
+    const tx = document.createElement("div"); tx.className = "txt" + (kind === "hl" ? " hl-" + m.c : ""); tx.textContent = m.snip.length >= 200 ? m.snip + " …" : m.snip; li.append(tx);
+    if (kind === "nt") { const n = document.createElement("div"); n.className = "ntxt"; n.textContent = "✎ " + m.note; li.append(n); }
+    li.onclick = e => { if (!e.target.closest("button")) openBM(m); };
+    li.onkeydown = e => { if (e.key === "Enter" && e.target === li) openBM(m); };
+    ol.append(li);
+  }
+}
+function renderSaved() {
+  const nts = Object.values(NT).sort((a, b) => b.at - a.at), hls = Object.values(HL).sort((a, b) => b.at - a.at);
+  savedList($("nt-list"), nts, "nt"); savedList($("hl-list"), hls, "hl");
+  $("seg-bm").textContent = BM.length ? `(${BM.length})` : ""; $("seg-nt").textContent = nts.length ? `(${nts.length})` : ""; $("seg-hl").textContent = hls.length ? `(${hls.length})` : "";
+}
+UI.seg = "bm";
+for (const bt of document.querySelectorAll("#bm-seg button")) bt.onclick = () => {
+  UI.seg = bt.dataset.k;
+  for (const o of document.querySelectorAll("#bm-seg button")) o.setAttribute("aria-selected", o === bt);
+  for (const k of ["bm", "nt", "hl"]) $("pane-" + k).hidden = k !== UI.seg;
+};
 function openBM(m) {
   const b = S.books.find(x => x.id === m.book);
   if (!b) { toast("הספר הזה לא טעון בספרייה במכשיר הזה"); return; }
@@ -1444,7 +1800,7 @@ function refreshAll() {
       li.append(nm, mt, mv, ed, x); return li;
     } });
   }
-  persistBM(); renderBM();
+  persistBM(); renderBM(); renderSaved();
   if (!$("view-books").hidden && !$("jump-view").hidden) jumpSearch();
   runSearch();
 }
@@ -1490,7 +1846,7 @@ $("go-lib").onclick = () => showTab("lib");
 let deb;
 $("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { showTab("search"); runSearch(); }, 220); });
 $("form").addEventListener("submit", e => { e.preventDefault(); addRecentQ($("q").value); showTab("search"); runSearch(); });
-for (const id of ["scope", "whole", "loose", "near", "book"]) $(id).addEventListener("change", runSearch);
+for (const id of ["scope", "whole", "loose", "abbr", "stem", "near", "book"]) $(id).addEventListener("change", runSearch);
 $("cat").addEventListener("change", () => { fillBookSelect(); runSearch(); });
 $("more").onclick = appendResults;
 const fromInput = inp => [...inp.files].map(f => ({ path: f.webkitRelativePath || f.name, get: () => f.arrayBuffer() }));
@@ -1512,7 +1868,7 @@ function readerTop(frac) {
 function saveState() {
   if (!UI.ready) return;
   noteLast();
-  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, loose: $("loose").checked, near: $("near").value, cat: $("cat").value, book: $("book").value,
+  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, loose: $("loose").checked, abbr: $("abbr").checked, stem: $("stem").checked, near: $("near").value, cat: $("cat").value, book: $("book").value,
     filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc, group: UI.group, open: [...UI.open].slice(0, 300),
     reader: $("sheet").hidden || !R.b ? null : { book: R.b.id, hit: R.hit, search: !!R.re, top: readerTop(), from: R.from, to: R.to } };
   try { localStorage.setItem(STK, JSON.stringify(st)); } catch (e) {}
@@ -1579,7 +1935,7 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
   const st = loadState();
   if (st && Array.isArray(st.open)) UI.open = new Set(st.open);
   if (st && st.group === false) UI.group = false;
-  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("loose").checked = st.loose !== false; if (["0", "1", "3", "5", "10"].includes(st.near)) $("near").value = st.near; $("jq").value = st.jq || ""; }
+  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("loose").checked = st.loose !== false; $("abbr").checked = st.abbr !== false; $("stem").checked = !!st.stem; if (["0", "1", "3", "5", "10"].includes(st.near)) $("near").value = st.near; $("jq").value = st.jq || ""; }
   refreshAll();
   if (st) { try { await restoreState(st); } catch (e) { console.warn("restore", e); } }
   UI.ready = true;
