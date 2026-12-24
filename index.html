@@ -156,14 +156,29 @@ mark { background: linear-gradient(180deg, transparent 30%, var(--mark) 30%); co
 
 /* reader */
 .sheet-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 20; }
-.sheet { position: fixed; top: 0; bottom: 0; left: 0; width: min(720px, 100%); background: var(--bg); z-index: 21; display: grid; grid-template-rows: auto 1fr; box-shadow: 0 0 40px rgb(0 0 0 / .25); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); }
+.sheet { position: fixed; top: 0; bottom: 0; left: 0; width: min(720px, 100%); background: var(--bg); z-index: 21; display: grid; grid-template-rows: auto 1fr auto; box-shadow: 0 0 40px rgb(0 0 0 / .25); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); }
 .sheet header { background: var(--surface); border-bottom: 3px solid var(--gold); padding: 14px 18px; display: flex; gap: 10px; align-items: flex-start; }
 .sheet header .t { flex: 1; min-width: 0; }
 .sheet header h2 { margin: 0; font-family: var(--f-display); font-size: 22px; }
 .sheet header .sub { font-size: 14px; color: var(--muted); }
 .sheet .body { overflow-y: auto; padding: 16px 22px 40px; display: grid; gap: 10px; align-content: start; }
-.sheet .p { font-family: var(--f-text); font-size: 19px; line-height: 1.85; margin: 0; overflow-wrap: anywhere; padding: 4px 10px; border-radius: 6px; }
+.sheet .p { font-family: var(--f-text); font-size: calc(19px * var(--rfs, 1)); line-height: 1.85; margin: 0; overflow-wrap: anywhere; padding: 4px 10px; border-radius: 6px; }
 .sheet .p.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); }
+.rbar { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--line); }
+.rbar .rtools { display: flex; gap: 6px; }
+.rbar .btn { padding: 6px 12px; font-weight: 600; }
+.rbar #r-nik[aria-pressed="false"] { text-decoration: line-through; color: var(--muted); }
+.home { display: grid; gap: 12px; }
+.hcard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; box-shadow: var(--shadow); display: grid; gap: 8px; animation: rise .35s ease both; }
+.hcard h3 { margin: 0; font-family: var(--f-display); font-size: 18px; color: var(--ink); }
+.hcard .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hcard.cont { border-inline-start: 4px solid var(--gold); background: linear-gradient(90deg, var(--surface), color-mix(in srgb, var(--gold-soft) 45%, var(--surface))); }
+.hcard.cont .bk { font-family: var(--f-display); font-weight: 700; font-size: 20px; }
+.hcard.cont .where { color: var(--muted); font-size: 14px; }
+.hcard .bmi { text-align: start; background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--ink); font: inherit; border-top: 1px solid var(--line); }
+.hcard .bmi:first-of-type { border-top: 0; }
+.hcard .bmi b { font-family: var(--f-display); }
+.hcard .bmi span { color: var(--muted); font-size: 14px; }
 .sheet .locline { font-family: var(--f-ui); font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 8px; letter-spacing: .02em; }
 .sheet .nav { display: flex; justify-content: center; }
 /* folders */
@@ -220,6 +235,8 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
 .bm:hover, .bm[aria-pressed="true"] { opacity: 1; color: var(--accent); }
 .bm svg { width: 18px; height: 18px; display: block; }
 .bm[aria-pressed="true"] svg path { fill: currentColor; }
+.pacts { display: flex; flex-direction: column; }
+.bm.cp { padding-top: 2px; }
 .sheet .locline.hit { background: color-mix(in srgb, var(--mark) 30%, transparent); padding: 4px 10px; border-radius: 6px; }
 .note { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; background: var(--bg); color: var(--ink); width: 100%; }
 .rename { flex: 1; min-width: 0; font-family: var(--f-display); font-size: 17px; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 8px; background: var(--bg); color: var(--ink); }
@@ -264,6 +281,7 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
         <select id="scope"><option value="all">כל הטקסט</option><option value="dh">דיבור המתחיל בלבד</option></select>
       </label>
       <label><input type="checkbox" id="whole"> מילה שלמה בלבד</label>
+      <label>מרחק בין המילים: <select id="near"><option value="0">באותה פסקה</option><option value="1">צמודות</option><option value="3">עד 3 מילים</option><option value="5">עד 5 מילים</option><option value="10">עד 10 מילים</option></select></label>
       <label title="תפילה = תפלה, אפילו = אפלו"><input type="checkbox" id="loose" checked> התעלם מכתיב מלא/חסר (ו׳ וי׳)</label>
       <label>תחום: <select id="cat"><option value="">הכל</option></select></label>
       <label class="book-pick">ספר: <input id="book-q" type="search" list="book-dl" autocomplete="off" placeholder="כל הספרים (הקלד שם ספר)" aria-label="בחר ספר לחיפוש"><datalist id="book-dl"></datalist><select id="book" hidden><option value="">כל הספרים</option></select></label>
@@ -279,6 +297,7 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
       <span>אלה קטעי דוגמה בלבד. טען את הספרים שלך מהדרייב כדי לחפש בהם.</span>
       <button class="btn primary" id="go-lib">טען ספרים</button>
     </div>
+    <div class="home" id="home" hidden></div>
     <div class="books-found" id="books-found" hidden></div>
     <div class="summary" id="summary"></div>
     <ol class="results" id="results"></ol>
@@ -355,6 +374,15 @@ div.move.fmove { display: grid; gap: 8px; background: var(--bg); border: 1px sol
     <button class="x" id="r-close" aria-label="סגור">✕</button>
   </header>
   <div class="body" id="r-body"></div>
+  <footer class="rbar">
+    <button class="btn" id="r-prev" title="לכותרת הקודמת">‹ הקודם</button>
+    <span class="rtools">
+      <button class="btn" id="r-small" aria-label="הקטן גופן" title="הקטן גופן">א-</button>
+      <button class="btn" id="r-big" aria-label="הגדל גופן" title="הגדל גופן">א+</button>
+      <button class="btn" id="r-nik" aria-pressed="true" title="הצג או הסתר ניקוד">נִקּוּד</button>
+    </span>
+    <button class="btn" id="r-next" title="לכותרת הבאה">הבא ›</button>
+  </footer>
 </aside>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -383,7 +411,7 @@ function termSrc(t, whole, loose) {
   const sep = loose ? FILL + "(?:[\\u05D5\\u05D9]" + FILL + ")*" : FILL;
   const body = t.split(" ").map(w => (loose ? looseLetters(w) : [...w]).map(c => CLS[c] || escRe(c)).join(sep)).join(FILL + "[^\\u05D0-\\u05EAA-Za-z0-9]+") + FILL;
   if (!whole) return body;
-  return "(?<![\\u05D0-\\u05EAA-Za-z0-9][\\u0591-\\u05C7\"'`״׳]*)" + body + "(?!" + FILL + "[\\u05D0-\\u05EAA-Za-z0-9])";
+  return "(?<![\\u05D0-\\u05EAA-Za-z0-9][\\u0591-\\u05C7\"'`״׳]*)(?:[והבכלמש]" + FILL + "){0,3}" + body + "(?!" + FILL + "[\\u05D0-\\u05EAA-Za-z0-9])";
 }
 
 /* ---------- state ---------- */
@@ -751,6 +779,41 @@ function findInRe(blob, off, pr, nr, cb) {
     anchor.lastIndex = Math.max(end + 1, at + 1);
   }
 }
+// Relevance of one paragraph (normalized text s): each term found as a whole word (prefixes allowed) scores more than
+// inside another word; several terms score by how close they are, most when they stand together in the typed order.
+const PREF = "[והבכלמש]{0,3}";
+function makeScorer(pos, base) {
+  const res = pos.map(t => new RegExp(base(t), "g")), words = pos.map(t => t.n.split(" ").length);
+  return s => {
+    const starts = []; for (let k = 0; k < s.length; k++) if (s.charCodeAt(k) === 32 && k + 1 < s.length && s.charCodeAt(k + 1) !== 32) starts.push(k + 1);
+    const wordAt = at => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= at) lo = m; else hi = m - 1; } return lo; };
+    let score = 0; const lists = [];
+    for (const re of res) {
+      re.lastIndex = 0; const list = []; let m, best = 0;
+      while ((m = re.exec(s)) && list.length < 30) {
+        if (!m[0]) { re.lastIndex++; continue; }
+        const st = m.index, en = st + m[0].length, wi = wordAt(st);
+        const whole = s.charCodeAt(en) === 32 && /^[והבכלמש]{0,3}$/.test(s.slice(starts[wi], st));
+        best = Math.max(best, whole ? (st === starts[wi] ? 12 : 10) : 3); list.push(wi);
+      }
+      score += best + Math.min(list.length, 5); lists.push(list);
+    }
+    let span = 0;
+    if (lists.length > 1 && lists.every(l => l.length)) {
+      span = Infinity; let phrase = false;
+      for (const a of lists[0]) {
+        let mx = 0, inOrder = true, at = a + words[0];
+        for (let k = 1; k < lists.length; k++) {
+          let d = Infinity; for (const x of lists[k]) d = Math.min(d, Math.abs(x - a));
+          mx = Math.max(mx, d); if (!lists[k].includes(at)) inOrder = false; at += words[k];
+        }
+        span = Math.min(span, mx); if (inOrder) phrase = true;
+      }
+      score += 60 / (1 + span) + (phrase ? 100 : 0);
+    }
+    return { score, span };
+  };
+}
 let searchGen = 0;
 async function runSearch() {
   const gen = ++searchGen;
@@ -764,20 +827,27 @@ async function runSearch() {
   const pk = pos.map(keys), nk = neg.map(keys);
   const t0 = performance.now();
   const hits = [];
-  // loose: the longest term goes first, it is the anchor the text is scanned for
-  const lk = t => new RegExp(whole ? " " + looseKey(t.n) + " " : looseKey(t.n));
-  const pr = loose ? pos.slice().sort((a, b) => b.n.length - a.n.length).map(lk) : null, nr = loose ? neg.map(lk) : null;
-  const bookHits = S.books.filter(b => loose ? pr.every(r => r.test(b.nn)) : pk.every(k => b.nn.indexOf(k) >= 0));
+  // Regex path (loose spelling, or whole word that may carry the prefixes ו ה ב כ ל מ ש). The longest term is the anchor.
+  const base = t => loose ? looseKey(t.n) : escRe(t.n);
+  const useRe = loose || whole;
+  const lk = t => new RegExp(whole ? " " + PREF + base(t) + " " : base(t));
+  const pr = useRe ? pos.slice().sort((a, b) => b.n.length - a.n.length).map(lk) : null, nr = useRe ? neg.map(lk) : null;
+  const bookHits = S.books.filter(b => useRe ? pr.every(r => r.test(b.nn)) : pk.every(k => b.nn.indexOf(k) >= 0));
+  const near = +$("near").value || 0;
+  const scorer = makeScorer(pos, base);
   S.q = { pos, whole, ms: 0, bookHits, running: true, re: new RegExp(pos.map(t => termSrc(t.n, whole, loose)).join("|"), "gi") };
   S.results = hits;
   let painted = false, slice = performance.now();
   for (const b of S.books) {
     if (cat && b.cat !== cat) continue;
     if (bookSel && b.id !== bookSel) continue;
-    const push = i => hits.push([b, i]);
-    if (loose) { if (scope === "dh") findInRe(b.db, b.doff, pr, nr, push); else findInRe(b.nb, b.off, pr, nr, push); }
-    else if (scope === "dh") findIn(b.db, b.doff, pk, nk, push);
-    else findIn(b.nb, b.off, pk, nk, push);
+    const blob = scope === "dh" ? b.db : b.nb, off = scope === "dh" ? b.doff : b.off;
+    const push = i => {
+      const r = scorer(blob.substring(off[i], off[i + 1] - 1));
+      if (near && r.span > near) return;
+      hits.push([b, i, r.score + (b.paras[i][3] ? 15 : 0)]);
+    };
+    if (useRe) findInRe(blob, off, pr, nr, push); else findIn(blob, off, pk, nk, push);
     if (performance.now() - slice > 16) {
       if (!painted && hits.length >= 20) { renderResults(); painted = true; } else if (painted) renderSummary();
       await tick();
@@ -786,8 +856,10 @@ async function runSearch() {
     }
   }
   if (gen !== searchGen) return;
+  // best matches first: whole phrase, then words close together, then whole words; ties keep the book order
+  hits.sort((a, b) => b[2] - a[2]);
   S.q.running = false; S.q.ms = performance.now() - t0;
-  if (painted) { renderSummary(); $("more").hidden = S.shown >= S.list.length; } else renderResults();
+  renderResults();
 }
 
 function highlightInto(el, text, re) {
@@ -813,7 +885,9 @@ function renderResults() {
   const ol = $("results"); ol.textContent = ""; $("summary").textContent = ""; $("more").hidden = true;
   const bf = $("books-found"); bf.textContent = ""; bf.hidden = true;
   $("demo-note").hidden = !S.demo;
+  $("home").hidden = true;
   if (!S.q) {
+    if (S.books.length && !S.demo && renderHome()) return;
     if (S.books.length) ol.innerHTML = '<li class="empty">הקלד לפחות שתי אותיות כדי לחפש.</li>';
     else ol.innerHTML = '<li class="empty">הספרייה ריקה. עבור ל"הספרייה" וטען את ספרי הקודש שלך.</li>';
     return;
@@ -829,12 +903,48 @@ function renderResults() {
   S.list = S.filterBook ? S.results.filter(([b]) => b.id === S.filterBook) : S.results;
   S.shown = 0; appendResults();
 }
+// Opening screen: continue reading, recent books, recent searches, bookmarks. Returns false when there is nothing to show yet.
+function renderHome() {
+  const box = $("home"); box.textContent = "";
+  const byId = id => S.books.find(b => b.id === id);
+  const card = (cls, title) => { const c = document.createElement("section"); c.className = "hcard " + cls; if (title) { const h = document.createElement("h3"); h.textContent = title; c.append(h); } box.append(c); return c; };
+  const last = RC.last && byId(RC.last.book);
+  if (last) {
+    const c = card("cont", "המשך לקרוא");
+    const i = Math.min(RC.last.i | 0, last.paras.length - 1);
+    const hs = headsOf(last); let where = ""; for (const h of hs) if (h.i <= i) where = h.path; else break;
+    const bk = document.createElement("div"); bk.className = "bk"; bk.textContent = last.name;
+    const wh = document.createElement("div"); wh.className = "where"; wh.textContent = where || locOf(last, i);
+    const row = document.createElement("div"); row.className = "row";
+    const go = document.createElement("button"); go.className = "btn primary"; go.textContent = "המשך מאיפה שעצרתי"; go.onclick = () => openReader(last, i, "goto");
+    row.append(go); c.append(bk, wh, row);
+  }
+  const books = RC.books.map(byId).filter(b => b && b !== last).slice(0, 6);
+  if (books.length) {
+    const c = card("", "ספרים אחרונים"); const row = document.createElement("div"); row.className = "row";
+    for (const b of books) { const ch = document.createElement("button"); ch.className = "chip"; ch.textContent = b.name; ch.onclick = () => showTOC(b); row.append(ch); }
+    c.append(row);
+  }
+  if (RC.qs.length) {
+    const c = card("", "חיפושים אחרונים"); const row = document.createElement("div"); row.className = "row";
+    for (const q of RC.qs) { const ch = document.createElement("button"); ch.className = "chip"; ch.textContent = q; ch.onclick = () => { $("q").value = q; runSearch(); }; row.append(ch); }
+    c.append(row);
+  }
+  const bms = BM.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).filter(m => byId(m.book)).slice(0, 3);
+  if (bms.length) {
+    const c = card("", "סימניות");
+    for (const m of bms) { const it = document.createElement("button"); it.className = "bmi"; const t = document.createElement("b"); t.textContent = m.name; const w = document.createElement("span"); w.textContent = " · " + (m.loc || ""); it.append(t, w); it.onclick = () => openBM(m); c.append(it); }
+    if (BM.length > 3) { const all = document.createElement("button"); all.className = "btn"; all.textContent = `לכל הסימניות (${BM.length})`; all.onclick = () => showTab("bm"); c.append(all); }
+  }
+  box.hidden = !box.childElementCount;
+  return !box.hidden;
+}
 function renderSummary() {
   const sum = $("summary"); sum.textContent = "";
   const n = document.createElement("span");
   const cnt = S.results.length.toLocaleString("he");
   n.textContent = S.q.running ? `מחפש… ${cnt} תוצאות עד עכשיו`
-    : S.results.length ? `${cnt} תוצאות (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים או בטל \"מילה שלמה\".";
+    : S.results.length ? `${cnt} תוצאות (${(S.q.ms / 1000).toFixed(2)} שניות)` : "לא נמצאו תוצאות. נסה פחות מילים, בטל \"מילה שלמה\" או הגדל את המרחק בין המילים.";
   sum.append(n);
   const counts = new Map();
   for (const [b] of S.results) counts.set(b, (counts.get(b) || 0) + 1);
@@ -858,10 +968,11 @@ function appendResults() {
     const lc = document.createElement("span"); lc.className = "loc"; lc.textContent = locOf(b, i);
     const ct = document.createElement("span"); ct.className = "cat"; ct.textContent = effPath(b).join(" › ");
     src.append(bk, lc, ct); li.append(src);
-    if (p[2]) { const d = document.createElement("div"); d.className = "dh"; highlightInto(d, p[2], re); li.append(d); }
-    const tx = document.createElement("div"); tx.className = "txt"; highlightInto(tx, snippet(p[0], re), re); li.append(tx);
-    li.onclick = () => openReader(b, i, true);
-    li.onkeydown = e => { if (e.key === "Enter") openReader(b, i, true); };
+    if (p[2]) { const d = document.createElement("div"); d.className = "dh"; highlightInto(d, shown(p[2]), re); li.append(d); }
+    const tx = document.createElement("div"); tx.className = "txt"; highlightInto(tx, snippet(shown(p[0]), re), re); li.append(tx);
+    const go = () => { addRecentQ($("q").value); openReader(b, i, true); };
+    li.onclick = go;
+    li.onkeydown = e => { if (e.key === "Enter") go(); };
     ol.append(li);
   }
   S.shown = end;
@@ -870,8 +981,27 @@ function appendResults() {
 
 /* ---------- reader ---------- */
 const R = { b: null, from: 0, to: 0, hit: -1, re: null };
+// Reader preferences (this device): font size and showing the nikud.
+const RPK = "sifrei-kodesh-reader";
+let RP = { fs: 1, nik: true };
+try { RP = Object.assign(RP, JSON.parse(localStorage.getItem(RPK) || "{}")); } catch (e) {}
+const saveRP = () => { try { localStorage.setItem(RPK, JSON.stringify(RP)); } catch (e) {} };
+const stripNik = t => t.replace(/[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]/g, "");
+const shown = t => RP.nik ? t : stripNik(t);
+function applyRP() {
+  $("sheet").style.setProperty("--rfs", RP.fs);
+  $("r-nik").setAttribute("aria-pressed", RP.nik); $("r-nik").textContent = RP.nik ? "נִקּוּד" : "ניקוד";
+}
+// Recently opened books, searches, and the last place read: for the opening screen.
+const RCK = "sifrei-kodesh-recent";
+let RC = { books: [], qs: [], last: null };
+try { RC = Object.assign(RC, JSON.parse(localStorage.getItem(RCK) || "{}")); } catch (e) {}
+const saveRC = () => { try { localStorage.setItem(RCK, JSON.stringify(RC)); } catch (e) {} };
+function addRecentQ(q) { q = (q || "").trim(); if (q.length < 2) return; RC.qs = [q, ...RC.qs.filter(x => x !== q)].slice(0, 8); saveRC(); }
+function noteBook(b) { if (S.demo || !b || String(b.id).startsWith("demo/")) return; RC.books = [b.id, ...RC.books.filter(x => x !== b.id)].slice(0, 8); saveRC(); }
 // mode: true = from a search result (highlight terms), "goto" = jump to a place, false = open at the start
 function openReader(b, i, mode) {
+  noteBook(b); applyRP();
   R.b = b; R.hit = mode === false ? -1 : i; R.re = mode === true && S.q ? S.q.re : null;
   R.from = Math.max(0, i - (mode === "goto" ? 2 : 12)); R.to = Math.min(b.paras.length, i + 40);
   $("r-title").textContent = b.name;
@@ -887,18 +1017,38 @@ function renderReader(scroll) {
   let lastLoc = null, hitEl = null;
   for (let i = R.from; i < R.to; i++) {
     const p = b.paras[i]; const loc = b.locs[p[1]] || "";
-    if (p[3]) { const h = document.createElement("div"); h.className = "locline" + (i === R.hit ? " hit" : ""); h.textContent = p[0]; h.dataset.i = i; body.append(h); lastLoc = null; if (i === R.hit) hitEl = h; continue; }
+    if (p[3]) { const h = document.createElement("div"); h.className = "locline" + (i === R.hit ? " hit" : ""); h.textContent = shown(p[0]); h.dataset.i = i; body.append(h); lastLoc = null; if (i === R.hit) hitEl = h; continue; }
     if (loc !== lastLoc && loc && (i === R.from || b.src === "pdf")) { const h = document.createElement("div"); h.className = "locline"; h.textContent = loc; body.append(h); }
     lastLoc = loc;
     const el = document.createElement("p"); el.className = "p" + (i === R.hit ? " hit" : "");
-    if (re) highlightInto(el, p[0], re); else el.textContent = p[0];
+    if (re) highlightInto(el, shown(p[0]), re); else el.textContent = shown(p[0]);
     const row = document.createElement("div"); row.className = "prow"; row.dataset.i = i;
-    row.append(el, bmButton(b, i)); body.append(row); if (i === R.hit) hitEl = el;
+    const acts = document.createElement("span"); acts.className = "pacts"; acts.append(bmButton(b, i), copyButton(b, i));
+    row.append(el, acts); body.append(row); if (i === R.hit) hitEl = el;
   }
   if (R.to < b.paras.length) { const nv = document.createElement("div"); nv.className = "nav"; const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "המשך לקרוא"; bt.onclick = () => { R.to = Math.min(b.paras.length, R.to + 60); renderReader(false); }; nv.append(bt); body.append(nv); }
   if (scroll) { if (hitEl) hitEl.scrollIntoView({ block: "center" }); else body.scrollTop = 0; }
 }
-function closeReader() { $("sheet").hidden = true; $("sheet-bg").hidden = true; }
+function closeReader() { noteLast(); $("sheet").hidden = true; $("sheet-bg").hidden = true; if (UI.tab === "search" && !S.q) renderResults(); }
+function noteLast() { if (!R.b || $("sheet").hidden || String(R.b.id).startsWith("demo/")) return; RC.last = { book: R.b.id, i: readerTop(), at: Date.now() }; saveRC(); }
+// Next / previous heading at the level of the section being read.
+function chapterJump(dir) {
+  const b = R.b; if (!b) return; const hs = headsOf(b);
+  if (!hs.length) { toast("אין כותרות בספר הזה"); return; }
+  const cur = readerTop(0.3);
+  let ci = -1; for (let k = 0; k < hs.length; k++) if (hs[k].i <= cur) ci = k; else break;
+  const lvl = ci >= 0 ? hs[ci].lvl : Math.min(...hs.map(h => h.lvl));
+  let t = null;
+  if (dir > 0) t = hs.find((h, k) => k > ci && h.lvl <= lvl);
+  else for (let k = ci - 1; k >= 0; k--) if (hs[k].lvl <= lvl) { t = hs[k]; break; }
+  if (!t) { toast(dir > 0 ? "זה הסוף של הספר" : "זו ההתחלה של הספר"); return; }
+  const re = R.re; openReader(b, t.i, "goto"); R.re = re;
+}
+$("r-next").onclick = () => chapterJump(1);
+$("r-prev").onclick = () => chapterJump(-1);
+$("r-big").onclick = () => { RP.fs = Math.min(1.8, +(RP.fs + 0.1).toFixed(2)); saveRP(); applyRP(); };
+$("r-small").onclick = () => { RP.fs = Math.max(0.8, +(RP.fs - 0.1).toFixed(2)); saveRP(); applyRP(); };
+$("r-nik").onclick = () => { RP.nik = !RP.nik; saveRP(); applyRP(); const top = readerTop(); renderReader(false); const el = $("r-body").querySelector(`[data-i="${top}"]`); if (el) el.scrollIntoView({ block: "start" }); if (S.q) renderResults(); };
 $("r-close").onclick = closeReader; $("sheet-bg").onclick = closeReader;
 $("r-toc").onclick = () => { const b = R.b; closeReader(); showTOC(b); };
 
@@ -919,6 +1069,24 @@ function bmButton(b, i) {
     persistBM(); renderBM(); sync();
   };
   sync(); return bt;
+}
+// Copy one passage with its source, as it is shown (with or without nikud).
+const COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function sourceOf(b, i) {
+  let where = ""; for (const h of headsOf(b)) if (h.i <= i) where = h.path; else break;
+  where = where || locOf(b, i);
+  return "(" + b.name + (where ? ", " + where.replace(/ › /g, ", ") : "") + ")";
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); return ok;
+}
+function copyButton(b, i) {
+  const bt = document.createElement("button"); bt.className = "bm cp"; bt.innerHTML = COPY_SVG;
+  bt.title = "העתק את הקטע"; bt.setAttribute("aria-label", "העתק את הקטע");
+  bt.onclick = async () => { const ok = await copyText(shown(b.paras[i][0]) + "\n" + sourceOf(b, i)); toast(ok ? "הקטע הועתק" : "ההעתקה לא הצליחה"); };
+  return bt;
 }
 function openBM(m) {
   const b = S.books.find(x => x.id === m.book);
@@ -1300,8 +1468,8 @@ $("tab-lib").onclick = () => showTab("lib");
 $("go-lib").onclick = () => showTab("lib");
 let deb;
 $("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { showTab("search"); runSearch(); }, 220); });
-$("form").addEventListener("submit", e => { e.preventDefault(); showTab("search"); runSearch(); });
-for (const id of ["scope", "whole", "loose", "book"]) $(id).addEventListener("change", runSearch);
+$("form").addEventListener("submit", e => { e.preventDefault(); addRecentQ($("q").value); showTab("search"); runSearch(); });
+for (const id of ["scope", "whole", "loose", "near", "book"]) $(id).addEventListener("change", runSearch);
 $("cat").addEventListener("change", () => { fillBookSelect(); runSearch(); });
 $("more").onclick = appendResults;
 const fromInput = inp => [...inp.files].map(f => ({ path: f.webkitRelativePath || f.name, get: () => f.arrayBuffer() }));
@@ -1315,14 +1483,15 @@ drop.addEventListener("drop", async e => { e.preventDefault(); drop.classList.re
 /* ---------- remember the screen: the phone may close the app in the background, so it reopens where it was ---------- */
 const STK = "sifrei-kodesh-state";
 $("group-tr").addEventListener("change", e => { UI.group = e.target.checked; refreshAll(); if (UI.tab === "books" && !UI.toc) jumpSearch(); saveSoon(); });
-function readerTop() {
-  const body = $("r-body"); const top = body.getBoundingClientRect().top;
+function readerTop(frac) {
+  const body = $("r-body"); const r = body.getBoundingClientRect(); const top = r.top + (frac ? r.height * frac : 0);
   for (const el of body.querySelectorAll("[data-i]")) if (el.getBoundingClientRect().bottom > top + 8) return +el.dataset.i;
   return R.hit >= 0 ? R.hit : R.from;
 }
 function saveState() {
   if (!UI.ready) return;
-  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, loose: $("loose").checked, cat: $("cat").value, book: $("book").value,
+  noteLast();
+  const st = { tab: UI.tab, q: $("q").value, scope: $("scope").value, whole: $("whole").checked, loose: $("loose").checked, near: $("near").value, cat: $("cat").value, book: $("book").value,
     filterBook: S.filterBook, shown: S.shown, y: window.scrollY, jq: $("jq").value, toc: UI.toc, group: UI.group, open: [...UI.open].slice(0, 300),
     reader: $("sheet").hidden || !R.b ? null : { book: R.b.id, hit: R.hit, search: !!R.re, top: readerTop(), from: R.from, to: R.to } };
   try { localStorage.setItem(STK, JSON.stringify(st)); } catch (e) {}
@@ -1389,7 +1558,7 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
   const st = loadState();
   if (st && Array.isArray(st.open)) UI.open = new Set(st.open);
   if (st && st.group === false) UI.group = false;
-  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("loose").checked = st.loose !== false; $("jq").value = st.jq || ""; }
+  if (st) { $("q").value = st.q || ""; $("scope").value = st.scope === "dh" ? "dh" : "all"; $("whole").checked = !!st.whole; $("loose").checked = st.loose !== false; if (["0", "1", "3", "5", "10"].includes(st.near)) $("near").value = st.near; $("jq").value = st.jq || ""; }
   refreshAll();
   if (st) { try { await restoreState(st); } catch (e) { console.warn("restore", e); } }
   UI.ready = true;
