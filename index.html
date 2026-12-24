@@ -484,25 +484,26 @@ const UI = { tab: "search", toc: null, ready: false, open: new Set(), group: tru
 const $ = id => document.getElementById(id);
 
 /* ---------- storage (IndexedDB, optional) ---------- */
-let dbp = null;
-function idb() {
-  if (dbp) return dbp;
-  dbp = new Promise((res, rej) => {
+// Two databases: "sifrei-kodesh" holds the books (opened at whatever version it already has, so it never needs an
+// upgrade that another open copy of the app could block), and "sifrei-kodesh-cat" holds the small book cards.
+const DBS = {};
+function openDB(name, store) {
+  if (DBS[name]) return DBS[name];
+  DBS[name] = new Promise((res, rej) => {
     try {
-      const r = indexedDB.open("sifrei-kodesh", 2);
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("books")) d.createObjectStore("books", { keyPath: "id" }); if (!d.objectStoreNames.contains("cat")) d.createObjectStore("cat", { keyPath: "id" }); };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
+      const r = indexedDB.open(name);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains(store)) d.createObjectStore(store, { keyPath: "id" }); };
+      r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); delete DBS[name]; }; res(d); };
+      r.onerror = () => { delete DBS[name]; rej(r.error); };
     } catch (e) { rej(e); }
   });
-  return dbp;
+  return DBS[name];
 }
 async function idbTx(mode, fn, store = "books") {
   try {
-    const db = await idb();
+    const db = await openDB(store === "cat" ? "sifrei-kodesh-cat" : "sifrei-kodesh", store);
     return await new Promise((res, rej) => {
-      const names = store === "both" ? ["books", "cat"] : [store];
-      const tx = db.transaction(names, mode); const st = store === "both" ? tx : tx.objectStore(store);
+      const tx = db.transaction(store, mode); const st = tx.objectStore(store);
       let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
       tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
     });
@@ -515,8 +516,10 @@ const catOf = b => ({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b
   hd: headsOf(b).map(h => [h.i, h.lvl, h.label, h.path]) });
 async function idbPut(b) {
   if (b.stub) await ensure(b);
-  return idbTx("readwrite", tx => { tx.objectStore("cat").put(catOf(b)); return tx.objectStore("books").put({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b.upath, src: b.src, locs: b.locs, paras: b.paras,
-    ix: IDX_VER, nb: b.nb, off: b.off, db: b.db, doff: b.doff }); }, "both");
+  const r = await idbTx("readwrite", st => st.put({ id: b.id, name: b.name, cat: b.cat, path: b.path, upath: b.upath, src: b.src, locs: b.locs, paras: b.paras,
+    ix: IDX_VER, nb: b.nb, off: b.off, db: b.db, doff: b.doff }));
+  await idbTx("readwrite", st => st.put(catOf(b)), "cat");
+  return r;
 }
 const idbAll = () => idbTx("readonly", st => st.getAll());
 const idbAllCat = () => idbTx("readonly", st => st.getAll(), "cat");
@@ -524,8 +527,8 @@ const idbCount = () => idbTx("readonly", st => st.count());
 const idbGet = id => idbTx("readonly", st => st.get(id));
 const idbBatch = (after, n) => idbTx("readonly", st => st.getAll(after == null ? null : IDBKeyRange.lowerBound(after, true), n));
 const idbPutCats = list => idbTx("readwrite", st => { for (const c of list) st.put(c); }, "cat");
-const idbDel = id => idbTx("readwrite", tx => { tx.objectStore("cat").delete(id); return tx.objectStore("books").delete(id); }, "both");
-const idbClear = () => idbTx("readwrite", tx => { tx.objectStore("cat").clear(); return tx.objectStore("books").clear(); }, "both");
+const idbDel = async id => { await idbTx("readwrite", st => st.delete(id), "cat"); return idbTx("readwrite", st => st.delete(id)); };
+const idbClear = async () => { await idbTx("readwrite", st => st.clear(), "cat"); return idbTx("readwrite", st => st.clear()); };
 // A book from its card: everything but the text, which ensure() brings in when needed.
 function stubOf(c) {
   const b = { id: c.id, name: c.name, cat: c.cat, path: c.path, upath: c.upath, src: c.src, np: c.np, hd: c.hd, stub: true, paras: null, locs: [] };
@@ -2008,7 +2011,10 @@ const demoBooks = () => DEMO_SRC.map(([name, lines]) => prepare({ id: "demo/" + 
 (async function init() {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   $("summary").textContent = "טוען את הספרייה…";
-  const [cats, count] = await Promise.all([idbAllCat(), idbCount()]);
+  const late = setTimeout(() => { if (!UI.ready) $("summary").textContent = "טוען את הספרייה… אם זה נמשך, סגור עותקים אחרים של האפליקציה (גם לשוניות בכרום) ופתח שוב."; }, 6000);
+  const count = await idbCount();
+  const cats = count ? await Promise.race([idbAllCat(), new Promise(r => setTimeout(() => r(null), 4000))]) : null;
+  clearTimeout(late);
   let bg = null;
   if (count && cats && cats.length === count) {
     // fast path: the cards only; the texts follow in the background
