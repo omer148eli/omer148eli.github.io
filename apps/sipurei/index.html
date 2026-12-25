@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:
 #atk,.ab{position:absolute;touch-action:none;border-radius:50%;display:grid;place-items:center}
 #atk{right:22px;bottom:34px;width:92px;height:92px;background:#fff1c0e6;box-shadow:0 5px 0 #a87e22}#atk:active{transform:translateY(4px);box-shadow:0 1px 0 #a87e22}#atk svg{width:46px;height:46px}
 .ab{width:58px;height:58px;font-size:14px;box-shadow:0 4px 0 #0007;overflow:hidden;color:#fff8e2}.ab i{position:absolute;inset:0;background:#000a;transform-origin:top}.ab b{position:relative}
-#dance{right:129px;bottom:25px;background:#1d6a63e6}#clap{right:121px;bottom:94px;background:#2a5f94e6}#cry{right:69px;bottom:140px;background:#6b4a94e6}#fire{right:6px;bottom:144px;background:#a8482fe6}#spin,#leap,#push{width:52px;height:52px;font-size:13px}#spin{right:190px;bottom:40px;background:#8a6a1ae6}#leap{right:186px;bottom:118px;background:#2f7a4ae6}#push{right:128px;bottom:175px;background:#7a2a4ae6}
+#dance{right:129px;bottom:25px;background:#1d6a63e6}#clap{right:121px;bottom:94px;background:#2a5f94e6}#cry{right:69px;bottom:140px;background:#6b4a94e6}#fire{right:6px;bottom:144px;background:#a8482fe6}#spin,#leap,#push{width:52px;height:52px;font-size:13px}#dodge{right:8px;bottom:212px;width:58px;height:58px;font-size:12px;background:#2a7a9ae6}#spin{right:190px;bottom:40px;background:#8a6a1ae6}#leap{right:186px;bottom:118px;background:#2f7a4ae6}#push{right:128px;bottom:175px;background:#7a2a4ae6}
 #act{position:absolute;right:16px;bottom:216px;min-height:54px;padding:0 22px;border-radius:27px;background:var(--wine);color:#fff3d0;box-shadow:0 5px 0 var(--wine2);font-size:20px}.calm #act{bottom:44px;right:22px;min-height:66px;padding:0 28px;border-radius:33px}.calm #dance{right:auto;left:22px;bottom:40px}
 #tip{max-width:420px;margin:4px auto 0;background:#f8ebcaf5;color:var(--ink);border-radius:14px;padding:9px 14px;font-weight:600;font-size:16px;line-height:1.35;text-align:center}
 #ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-y:auto}
@@ -71,7 +71,7 @@ details{background:#fff7e0;border-radius:14px;margin-top:8px;text-align:start}su
   <div class="row"><div class="bar" id="goal"><i></i><b></b></div></div><div id="xp"><i></i></div>
   <div class="row" id="pips" aria-label="עשרת המזמורים"></div>
   <button id="atk" aria-label="מכת חרב"><svg viewBox="0 0 48 48"><path fill="#fff" stroke="#3b2a00" stroke-width="2" d="M42 5 38 17 20 33l-5-5L31 10z"/><path fill="#a87e22" d="m10 26 12 12-3 3-5-3-6 6-4-4 6-6-3-5z"/></svg></button>
-  <button class="ab" id="dance"><i></i><span class="key">E</span><b>ריקוד</b></button><button class="ab" id="clap"><i></i><span class="key">Q</span><b>כפיים</b></button><button class="ab" id="cry"><i></i><span class="key">R</span><b>זעקה</b></button><button class="ab" id="fire"><i></i><span class="key">F</span><b>אש</b></button><button class="ab" id="spin"><i></i><span class="key">Z</span><b>סיבוב</b></button><button class="ab" id="leap"><i></i><span class="key">X</span><b>קפיצה</b></button><button class="ab" id="push"><i></i><span class="key">C</span><b>דחיפה</b></button>
+  <button class="ab" id="dance"><i></i><span class="key">E</span><b>ריקוד</b></button><button class="ab" id="clap"><i></i><span class="key">Q</span><b>כפיים</b></button><button class="ab" id="cry"><i></i><span class="key">R</span><b>זעקה</b></button><button class="ab" id="fire"><i></i><span class="key">F</span><b>אש</b></button><button class="ab" id="dodge"><i></i><span class="key">V</span><b>התחמקות</b></button><button class="ab" id="spin"><i></i><span class="key">Z</span><b>סיבוב</b></button><button class="ab" id="leap"><i></i><span class="key">X</span><b>קפיצה</b></button><button class="ab" id="push"><i></i><span class="key">C</span><b>דחיפה</b></button>
   <button id="act" hidden></button>
   <div id="tip" role="status" hidden></div>
 </div>
@@ -84,6 +84,6 @@ details{background:#fff7e0;border-radius:14px;margin-top:8px;text-align:start}su
 <script src="js/home.js"></script>
 <script src="js/start.js"></script>
 <script src="js/w01.js"></script><script src="js/w02.js"></script><script src="js/w03.js"></script><script src="js/w04.js"></script>
-<script src="js/boot.js"></script><script src="js/village2.js"></script><script src="js/moves.js"></script><script src="js/bossart.js"></script><script src="js/life.js"></script><script src="js/action.js"></script><script src="js/alive.js"></script>
+<script src="js/boot.js"></script><script src="js/village2.js"></script><script src="js/moves.js"></script><script src="js/bossart.js"></script><script src="js/life.js"></script><script src="js/action.js"></script><script src="js/alive.js"></script><script src="js/genius.js"></script>
 </body>
 </html>

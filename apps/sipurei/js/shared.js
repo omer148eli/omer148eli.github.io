@@ -30,8 +30,14 @@ const hush=()=>{for(const k in TRK)TRK[k].el.pause();if(ac)ac.suspend().catch(()
 let heat=0;function mood(dt,crowd,boss){heat=boss?1:Math.max(0,Math.min(1,heat+(crowd>=5?.5:crowd>=3?.04:-.13)*dt));mood.on=boss||(mood.on?heat>.05:heat>=1);track(mood.on?'botchu':'longing3')}
 
 /* ---------- sound settings: two rows, each with its own switch and slider ---------- */
-const soundRows=()=>`<div class="snd">${[['m',TR('מוזיקת רקע')],['s',TR('צלילי המשחק')]].map(([k,n])=>`<div><button id="on${k}" role="switch" aria-checked="${VOL[k+'On']}" aria-label="${n}"><i></i></button><label for="v${k}">${n}</label><input id="v${k}" type="range" min="0" max="100" value="${Math.round(VOL[k]*100)}" ${VOL[k+'On']?'':'disabled'}></div>`).join('')}</div>`;
-function bindSound(root){for(const k of['m','s']){const b=root.querySelector('#on'+k),v=root.querySelector('#v'+k);if(!b)continue;
+/* ---------- more settings, shared by both games: vibration, big text, a light mode for weak phones, and a story mode ---------- */
+const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('nitz-set'))||{}}catch(e){}return Object.assign({vib:true,big:false,eco:false,easy:false},o)})();
+const setSave=()=>{try{localStorage.setItem('nitz-set',JSON.stringify(SET))}catch(e){}document.documentElement.classList.toggle('bigtext',!!SET.big)};setSave();
+const SETS=[['vib','רטט בטלפון'],['big','טקסט גדול'],['eco','מצב חסכוני לטלפון חלש'],['easy','מצב סיפור: הקרבות קלים מאוד']];
+const setRows=()=>`<div class="snd sets">${SETS.map(([k,n])=>`<div><button id="st_${k}" role="switch" aria-checked="${!!SET[k]}" aria-label="${TR(n)}"><i></i></button><label for="st_${k}">${TR(n)}</label></div>`).join('')}</div>`;
+function bindSets(root){for(const [k]of SETS){const b=root.querySelector('#st_'+k);if(!b)continue;b.onclick=()=>{SET[k]=!SET[k];setSave();b.setAttribute('aria-checked',!!SET[k]);if(k==='vib'&&SET.vib)try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}}}
+const soundRows=()=>setRows()+`<div class="snd">${[['m',TR('מוזיקת רקע')],['s',TR('צלילי המשחק')]].map(([k,n])=>`<div><button id="on${k}" role="switch" aria-checked="${VOL[k+'On']}" aria-label="${n}"><i></i></button><label for="v${k}">${n}</label><input id="v${k}" type="range" min="0" max="100" value="${Math.round(VOL[k]*100)}" ${VOL[k+'On']?'':'disabled'}></div>`).join('')}</div>`;
+function bindSound(root){bindSets(root);for(const k of['m','s']){const b=root.querySelector('#on'+k),v=root.querySelector('#v'+k);if(!b)continue;
   b.onclick=()=>{VOL[k+'On']=!VOL[k+'On'];wake();setVol();b.setAttribute('aria-checked',VOL[k+'On']);v.disabled=!VOL[k+'On'];if(k==='s')tone(660,.2,'triangle',.14)};
   v.oninput=()=>{VOL[k]=v.value/100;wake();setVol()};v.onchange=()=>{if(k==='s')tone(660,.2,'triangle',.14)}}}
 

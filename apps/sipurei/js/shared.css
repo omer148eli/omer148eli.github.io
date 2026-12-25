@@ -13,3 +13,8 @@
 .pc #dance,.pc #clap,.pc #cry,.pc #fire,.pc #spin,.pc #leap,.pc #push{right:auto;bottom:18px;width:66px;height:58px}.pc #dance{left:18px}.pc #clap{left:92px}.pc #cry{left:166px}.pc #fire{left:240px}
 .pc #act{bottom:22px}
 .pc #spin{left:314px}.pc #leap{left:388px}.pc #push{left:462px}
+
+.snd.sets>div{grid-template-columns:58px minmax(0,1fr);padding:3px 0}.snd.sets label{font-size:15px}
+.bigtext #ov{font-size:1.14em}.bigtext #ov p,.bigtext #ov .win,.bigtext #ov small{font-size:1.12em}.bigtext #tip{font-size:19px}.bigtext .say{font-size:1.15em}
+#tip{position:fixed;left:50%;bottom:290px;transform:translateX(-50%);width:max-content;max-width:min(78vw,380px)!important;font-size:14px!important;padding:6px 12px!important;opacity:.94;pointer-events:none;z-index:5;margin:0!important}
+.pc #tip{bottom:150px}

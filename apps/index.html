@@ -35,9 +35,10 @@ button,.file{font:700 17px/1.2 Heebo,Arial,sans-serif;min-height:50px;padding:14
 <li><a href="kollel/index.html"><img src="icons/kollel-192.png" alt=""><div><b>נוכחות כולל</b><span>שעות לפי חודש עברי ודו״ח PDF</span></div></a></li>
 <li><a href="tikkun/index.html"><img src="icons/tikkun-192.png" alt=""><div><b>מונה תיקון הכללי</b><span>ספירה לקראת היעד השנתי</span></div></a></li>
 <li><a href="kesef/index.html"><img src="icons/kesef-192.png" alt=""><div><b>ספירת כסף</b><span>שטרות, מטבעות והיסטוריה</span></div></a></li>
+<li><a href="shaa/index.html"><img src="icons/shaa-192.png" alt=""><div><b>השעה השביעית בשישי</b><span>שעות זמניות ליום שישי לפי מקום</span></div></a></li>
 </ul>
 <h2>גיבוי ושחזור</h2>
-<p>הנתונים נשמרים רק במכשיר ובדפדפן הזה. כדאי להוריד גיבוי פעם בשבוע ולשמור אותו ב־Drive. הקובץ כולל את הכולל, התיקון הכללי, ספירת הכסף, ההתקדמות במשחק והסימניות באוצר. הספרים עצמם לא נכללים בו.</p>
+<p>הנתונים נשמרים רק במכשיר ובדפדפן הזה. כדאי להוריד גיבוי פעם בשבוע ולשמור אותו ב־Drive. הקובץ כולל את הכולל, התיקון הכללי, ספירת הכסף, ההתקדמות במשחק, הסימניות באוצר והמיקומים של השעה השביעית. הספרים עצמם לא נכללים בו.</p>
 <div class="b"><button id="exp">הורד גיבוי</button><label class="file alt">שחזר מקובץ<input type="file" id="imp" accept=".json,application/json"></label></div>
 <div id="ask" hidden><p id="askt"></p><div class="b"><button id="yes">שחזר</button><button id="no" class="alt">ביטול</button></div></div>
 <div id="msg" role="status"></div>
@@ -47,9 +48,9 @@ button,.file{font:700 17px/1.2 Heebo,Arial,sans-serif;min-height:50px;padding:14
 {
 const $=i=>document.getElementById(i),LAST='app-last-backup';
 const NAMES={'app:kollel':'נוכחות כולל','app:tikkun':'תיקון הכללי','app:kesef':'ספירת כסף'};
-const mine=k=>/^(app:|nitz-|maas-|money-|sifrei-kodesh-)/.test(k);
+const mine=k=>/^(app:|s7|nitz-|maas-|money-|sifrei-kodesh-)/.test(k);
 const fmt=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
-const what=d=>{const a=Object.keys(NAMES).filter(k=>k in d).map(k=>NAMES[k]);if(Object.keys(d).some(k=>/^(nitz|maas)-/.test(k)))a.push('המשחק');if(Object.keys(d).some(k=>k.startsWith('sifrei')))a.push('סימניות האוצר');return a.join(', ')};
+const what=d=>{const a=Object.keys(NAMES).filter(k=>k in d).map(k=>NAMES[k]);if(Object.keys(d).some(k=>/^(nitz|maas)-/.test(k)))a.push('המשחק');if(Object.keys(d).some(k=>k.startsWith('sifrei')))a.push('סימניות האוצר');if(Object.keys(d).some(k=>k.startsWith('s7')))a.push('המיקומים של השעה השביעית');return a.join(', ')};
 const last=()=>{const t=+localStorage.getItem(LAST);$('last').textContent=t?'גיבוי אחרון: '+fmt(t):''};
 let ready=null;
 $('exp').onclick=()=>{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(mine(k))data[k]=localStorage.getItem(k)}

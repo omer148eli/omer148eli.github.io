@@ -234,7 +234,7 @@ function frame(now){requestAnimationFrame(frame);let dt=clamp((now-last)/1000||0
   if(G.state==='title')drawTitle();else if(G.state==='film')filmTick(dt);else if(G.state!=='pause'&&G.state!=='gate')draw();if(G.state==='gate')drawGate()}
 // which tune belongs here: the table at the title, devotion in the village, longing on the way, the dance in a fight
 function music(dt=0){const S=G.L;if(G.state==='title')track('table3');else if(G.state==='film'||G.state==='gate')track('deveikut3');else if(S&&S.calm)track(G.o.feast>0?'botchu':'deveikut3');else if(S&&G.state==='play')mood(dt,G.mobs.filter(m=>m.d&&dist(m,P)<270).length,!!G.boss||tik())}
-function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;K=clamp(Math.sqrt(W*H)/560,.72,2.2)}
+function size(){dpr=typeof SET!=='undefined'&&SET.eco?1:Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;K=clamp(Math.sqrt(W*H)/560,.72,2.2)}
 
 /* ---------- input ---------- */
 addEventListener('resize',size);size();

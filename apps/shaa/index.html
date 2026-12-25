@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>השעה השביעית בשישי</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f5f9e"><link rel="icon" href="../icons/shaa-192.png"><link rel="apple-touch-icon" href="../icons/shaa-192.png"><script src="../lib/pwa.js"></script>
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE: שקט, מסורתי, מדויק — לוח זמנים של בית כנסת
+   IDEA: לוח זמנים מודפס + שעון שמש: קשת היום מחולקת ל-12 שעות זמניות
+   PICTURE: קשת השמש, השעה השביעית מוארת בזהב
+   COLOUR and TYPE: כחול-תכלת עמוק של שמי צהריים, זהב שמש, דיו כהה; Frank Ruhl Libre + Assistant
+   LAYOUT: תוצאה גדולה + קשת, בחירת מקום, טבלת שישי הקרובים */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1a2b);--ink:light-dark(#14202e,#eef3f8);--mut:light-dark(#566577,#9fb0c3);--sky:light-dark(#1f5f9e,#163a63);--sky2:light-dark(#2f7cc4,#1d4a7c);--gold:#f2b632;--line:light-dark(#dfe6ee,#24384f);--card:light-dark(#f4f7fa,#13243a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Frank Ruhl Libre",Georgia,serif;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--sky),var(--sky2));color:#fff}
+.hero h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800}
+.sub{color:#d7e6f5;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,3vw,40px);align-items:center}
+.when{font-size:18px;color:#ffe7a8;font-weight:600}
+.big{font-size:clamp(36px,5.6vw,54px);line-height:1;font-weight:800;margin:4px 0 2px;white-space:nowrap;direction:ltr;text-align:right}
+.two{display:grid;gap:14px;margin-top:10px}.two>div{border-inline-start:4px solid var(--gold);padding-inline-start:12px}.two>div+div{border-color:#9fd0ff}
+.lbl{font-weight:700;font-size:16px;color:#fff}
+.hrs{margin-top:16px;background:rgba(0,0,0,.14);border-radius:12px;padding:6px 10px}
+.hrs table{font-size:15px;color:#eaf2fb}.hrs th,.hrs td{border-bottom:1px solid rgba(255,255,255,.14);padding:7px 6px}.hrs th{color:#cfe0f2}
+.hrs tr:last-child td{border-bottom:0}.hrs tr.s7 td{color:#14202e;background:#f2b632;font-weight:700}.hrs tr.s7 td:first-child{border-radius:0 8px 8px 0}.hrs tr.s7 td:last-child{border-radius:8px 0 0 8px}.hs{font-size:14px;color:#d7e6f5}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:15px;color:#d7e6f5}
+.facts b{color:#fff;white-space:nowrap}
+.cd{margin-top:14px;display:inline-block;background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px;font-size:15px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:200px}}
+</style>
+<header class="band hero">
+  <div class="wrap">
+    <h1>השעה השביעית ביום שישי</h1>
+    <p class="sub" id="placeLine">מחשב…</p>
+    <div class="grid">
+      <div>
+        <div class="when" id="when"></div>
+        <div class="two">
+          <div><div class="lbl">לפי הגר״א</div><div class="big" id="rG">--:--</div><div class="hs" id="hG"></div></div>
+          <div><div class="lbl">לפי המגן אברהם</div><div class="big" id="rM">--:--</div><div class="hs" id="hM"></div></div>
+        </div>
+        <div class="hrs" id="hrs"></div>
+        <div class="facts" id="facts"></div>
+        <div class="cd" id="cd" hidden></div>
+      </div>
+      <div class="fig" id="fig" aria-label="קשת היום מחולקת לשתים עשרה שעות זמניות"><svg id="arc"></svg></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:end}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+select,input{width:100%;font:16px Assistant,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+select:focus,input:focus,button:focus{outline:3px solid var(--gold);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--card);color:var(--ink);font:600 15px Assistant,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:#fff}
+.btn{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 16px Assistant,sans-serif;cursor:pointer;width:100%}
+.btn.pri{background:var(--sky);color:#fff;border-color:var(--sky)}
+.add{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px}
+.row{display:flex;gap:8px}.err{color:#d6453d;font-weight:600;margin:10px 0 0;min-height:0}.err:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0;list-style:none}
+.chips li{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 14px;font-size:15px}
+.chips button{border:0;background:none;color:var(--mut);font-size:20px;min-width:36px;min-height:36px;cursor:pointer;border-radius:50%}
+.note{color:var(--mut);font-size:14px;margin:12px 0 0}
+</style>
+<section class="band">
+  <div class="wrap">
+    <h2 style="font-size:26px;margin:0 0 14px">המקום</h2>
+    <div class="ctl">
+      <div><label for="city">יישוב</label><select id="city"></select></div>
+      <div><button class="btn" id="openAdd" aria-expanded="false">+ הוספת מיקום</button></div>
+    </div>
+    <form class="add" id="add" hidden>
+      <div class="ctl">
+        <div><label for="pName">שם המיקום</label><input id="pName" maxlength="40" placeholder="למשל: הבית של ההורים" autocomplete="off"></div>
+        <div><label for="pCo">קואורדינטות או קישור מגוגל מפות</label><input id="pCo" dir="ltr" placeholder="32.8001, 35.1192" autocomplete="off"></div>
+        <div class="row"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" id="cancelAdd">ביטול</button></div>
+      </div>
+      <p class="err" id="pErr" role="alert"></p>
+      <p class="note">איך משיגים קואורדינטות: בגוגל מפות לוחצים לחיצה ארוכה על המקום, והמספרים (כמו 32.8001, 35.1192) מופיעים למעלה בחלונית החיפוש. מעתיקים ומדביקים כאן. אפשר גם להדביק קישור שיתוף מלא של גוגל מפות שיש בו את המספרים.</p>
+    </form>
+    <div id="mine"></div>
+    <p class="note">גר״א: היום מהנץ עד השקיעה. מגן אברהם: מעלות השחר עד צאת הכוכבים (72 דקות לפני הנץ ואחרי השקיעה), ולכן השעה הזמנית ארוכה יותר. השעה השביעית מתחילה בחצות היום בשתי השיטות. הקשת למעלה מצוירת לפי הגר״א. החישוב אסטרונומי, בגובה פני הים, ועשוי לסטות בדקה עד שתיים מלוח מוסמך.</p>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td.t{direction:ltr;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.cur td{background:color-mix(in srgb,var(--gold) 18%,transparent);font-weight:700}
+tr.r{cursor:pointer}tr.r:hover td{background:color-mix(in srgb,var(--sky) 8%,transparent)}tr.r:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.chev{display:inline-block;width:1.1em;color:var(--mut);transition:transform .2s}tr[aria-expanded=true] .chev{transform:rotate(-90deg)}
+tr.det td{background:var(--card);padding:6px 12px 12px}
+.mini{width:auto;min-width:min(100%,420px);font-size:15px}.mini th,.mini td{padding:6px 10px;border-bottom:1px solid var(--line)}.mini tr.s7 td{font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--gold) 22%,transparent)}
+@media(max-width:600px){.big-t .xs{display:none}}
+.tip{color:var(--mut);font-size:14px;margin:0 0 8px}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2 style="font-size:26px;margin:0 0 4px">ימי שישי הקרובים</h2>
+    <p class="tip">לחצו על תאריך כדי לראות את השעות הרביעית עד השביעית שלו.</p>
+    <div class="scroll"><table class="big-t"><thead><tr><th>תאריך</th><th>עברי</th><th>שביעית — גר״א</th><th>שביעית — מג״א</th><th class="xs">הנץ</th><th class="xs">שקיעה</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</section>
+
+<nav style="padding:14px 16px 22px;text-align:center;font-size:14px;opacity:.85"><a href="../index.html" style="color:inherit;display:inline-block;padding:10px">לכל האפליקציות ולגיבוי</a></nav>
+<script>
+{
+const CITIES=[["אושה",32.80,35.119],["ירושלים",31.778,35.235],["בני ברק",32.084,34.834],["תל אביב",32.08,34.78],["חיפה",32.794,34.99],["קריית אתא",32.81,35.106],["צפת",32.966,35.496],["טבריה",32.79,35.53],["נתניה",32.33,34.86],["פתח תקווה",32.087,34.887],["אשדוד",31.80,34.65],["בית שמש",31.747,34.988],["מודיעין עילית",31.93,35.04],["אלעד",32.052,34.951],["באר שבע",31.25,34.79],["אילת",29.557,34.952]];
+const TZ="Asia/Jerusalem",$=id=>document.getElementById(id);
+const S={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rad=Math.PI/180;
+function sun(y,m,d,lat,lon){
+  const jd=Date.UTC(y,m-1,d)/864e5+2440587.5,n=Math.ceil(jd-2451545+0.0008);
+  const J=n-lon/360,M=(357.5291+0.98560028*J)%360,C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad);
+  const L=(M+C+180+102.9372)%360,Jt=2451545+J+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*L*rad);
+  const sd=Math.sin(L*rad)*Math.sin(23.4397*rad),cd=Math.cos(Math.asin(sd));
+  const w=Math.acos((Math.sin(-0.833*rad)-Math.sin(lat*rad)*sd)/(Math.cos(lat*rad)*cd))/rad;
+  const ms=j=>(j-2440587.5)*864e5;return{rise:ms(Jt-w/360),set:ms(Jt+w/360)};
+}
+const fT=new Intl.DateTimeFormat("he-IL",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const fD=new Intl.DateTimeFormat("he-IL",{timeZone:TZ,day:"numeric",month:"long"});
+const fH=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{timeZone:TZ,day:"numeric",month:"long"});
+const t=x=>fT.format(new Date(x));
+function todayIL(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("-").map(Number);return p}
+function day(y,m,d,lat,lon,mga){
+  const s=sun(y,m,d,lat,lon),a=mga?s.rise-72*6e4:s.rise,b=mga?s.set+72*6e4:s.set,h=(b-a)/12;
+  return{...s,a,b,h,start:a+6*h,end:a+7*h,date:new Date(Date.UTC(y,m-1,d,10))};
+}
+function fridays(lat,lon,mga,count){
+  let [y,m,d]=todayIL();const base=new Date(Date.UTC(y,m-1,d));let add=(5-base.getUTCDay()+7)%7;
+  const out=[];let first=true;
+  while(out.length<count){
+    const x=new Date(base.getTime()+add*864e5),r=day(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate(),lat,lon,mga);
+    if(!(first&&add===0&&Date.now()>day(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate(),lat,lon,true).end))out.push(r);first=false;add+=7;
+  }
+  return out;
+}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+let mine=[];try{mine=JSON.parse(S.get("s7places")||"[]").filter(p=>p&&isFinite(p.lat)&&isFinite(p.lon))}catch(e){mine=[]}
+const sel=$("city");
+function fill(){
+  const o1=mine.map((p,i)=>`<option value="u${i}">${esc(p.name)}</option>`).join(""),o2=CITIES.map((c,i)=>`<option value="c${i}">${c[0]}</option>`).join("");
+  sel.innerHTML=(mine.length?`<optgroup label="המיקומים שלי">${o1}</optgroup><optgroup label="יישובים">${o2}</optgroup>`:o2);
+  let v=S.get("s7city")||"c0";if(/^\d+$/.test(v))v="c"+v;if(!sel.querySelector(`option[value="${v}"]`))v="c0";sel.value=v;
+  $("mine").innerHTML=mine.length?`<ul class="chips" aria-label="המיקומים שלי">${mine.map((p,i)=>`<li>${esc(p.name)}<button data-del="${i}" aria-label="מחיקת ${esc(p.name)}">×</button></li>`).join("")}</ul>`:"";
+}
+function parseCo(s){
+  s=String(s).trim();let m=s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll)=(-?\d+\.?\d*)(?:,|%2C)\s*(-?\d+\.?\d*)/)||s.match(/^\(?\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*\)?$/);
+  if(!m)return null;const la=+m[1],lo=+m[2];return Math.abs(la)<66&&Math.abs(lo)<=180?{lat:la,lon:lo}:null}
+fill();
+const mga=false;
+function loc(){const v=sel.value||"c0",i=+v.slice(1);
+  if(v[0]==="u"&&mine[i])return mine[i];const c=CITIES[i]||CITIES[0];return{name:c[0],lat:c[1],lon:c[2]}}
+let cur=null,curM=null;
+function render(){
+  const L=loc();if(!L){$("placeLine").textContent="הזינו קו רוחב וקו אורך כדי לחשב";$("rG").textContent=$("rM").textContent="--:--";$("rows").innerHTML="";cur=null;draw();return}
+  const list=fridays(L.lat,L.lon,false,8);cur=list[0];
+  const ml=list.map(r=>{const x=r.date;return day(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate(),L.lat,L.lon,true)});curM=ml[0];
+  const [y,m,d]=todayIL(),isToday=cur.date.getUTCDate()===d&&cur.date.getUTCMonth()+1===m;
+  $("placeLine").textContent=L.name;
+  $("when").textContent=(isToday?"היום, ":"")+`יום שישי ${fD.format(cur.date)} · ${fH.format(cur.date)}`;
+  const dm=h=>Math.round(h/6e4*10)/10;
+  $("rG").textContent=`${t(cur.start)}–${t(cur.end)}`;$("hG").textContent=`שעה זמנית ${dm(cur.h)} דק׳`;
+  $("rM").textContent=`${t(curM.start)}–${t(curM.end)}`;$("hM").textContent=`שעה זמנית ${dm(curM.h)} דק׳`;
+  $("facts").innerHTML=[["עלות השחר",t(curM.a)],["הנץ",t(cur.rise)],["חצות",t(cur.start)],["שקיעה",t(cur.set)],["צאת הכוכבים",t(curM.b)]].map(f=>`<span>${f[0]} <b>${f[1]}</b></span>`).join("");
+  const HN=["רביעית","חמישית","שישית","שביעית"],rng=(d,n)=>`${t(d.a+(n-1)*d.h)}–${t(d.a+n*d.h)}`;
+  const hrsT=(g,m,cls)=>`<table class="${cls}"><thead><tr><th>שעה</th><th>גר״א</th><th>מג״א</th></tr></thead><tbody>${HN.map((nm,k)=>`<tr class="${k===3?"s7":""}"><td>${nm}</td><td class="t">${rng(g,k+4)}</td><td class="t">${rng(m,k+4)}</td></tr>`).join("")}</tbody></table>`;
+  $("hrs").innerHTML=hrsT(cur,curM,"");
+  $("rows").innerHTML=list.map((r,i)=>`<tr class="r ${i?"":"cur"}" tabindex="0" role="button" aria-expanded="false" data-i="${i}"><td><span class="chev">‹</span> ${fD.format(r.date)}</td><td>${fH.format(r.date)}</td><td class="t">${t(r.start)}–${t(r.end)}</td><td class="t">${t(ml[i].start)}–${t(ml[i].end)}</td><td class="t xs">${t(r.rise)}</td><td class="t xs">${t(r.set)}</td></tr><tr class="det" hidden><td colspan="6">${hrsT(r,ml[i],"mini")}</td></tr>`).join("");
+  tick();draw();
+}
+function tick(){const el=$("cd");if(!cur){el.hidden=true;return}const now=Date.now();el.hidden=false;
+  const mins=x=>{const v=Math.max(0,Math.round(x/6e4)),h=Math.floor(v/60),mm=v%60,dd=Math.floor(h/24);return dd?`${dd} ימים ו-${h%24} שעות`:h?`${h} שעות ו-${mm} דקות`:`${mm} דקות`};
+  el.textContent=now<cur.start?`מתחילה בעוד ${mins(cur.start-now)}`:now<cur.end?`השעה השביעית עכשיו — לפי הגר״א נותרו ${mins(cur.end-now)}`:curM&&now<curM.end?`לפי הגר״א הסתיימה; לפי המג״א נותרו ${mins(curM.end-now)}`:"";if(!el.textContent)el.hidden=true}
+const svg=$("arc");
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const cx=W/2,r=Math.min(W/2-24,H-46),cy=H-28;let o="";
+  const pt=(f,rr)=>{const an=Math.PI*(1-f);return[cx+rr*Math.cos(an),cy-rr*Math.sin(an)]};
+  // RTL: day goes right (east, morning) to left — use f from 1 at right
+  for(let i=0;i<12;i++){const f0=i/12,f1=(i+1)/12,[x0,y0]=pt(1-f0,r),[x1,y1]=pt(1-f1,r),[x2,y2]=pt(1-f1,r*0.62),[x3,y3]=pt(1-f0,r*0.62);
+    const on=i===6;o+=`<path d="M${x0} ${y0}A${r} ${r} 0 0 0 ${x1} ${y1}L${x2} ${y2}A${r*.62} ${r*.62} 0 0 1 ${x3} ${y3}Z" fill="${on?"#f2b632":"rgba(255,255,255,"+(i%2?.10:.17)+")"}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`;
+    const [lx,ly]=pt(1-(i+.5)/12,r*0.81);o+=`<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-family="Frank Ruhl Libre,serif" font-size="${W<420?12:15}" font-weight="${on?800:500}" fill="${on?"#14202e":"#fff"}">${["א","ב","ג","ד","ה","ו","ז","ח","ט","י","יא","יב"][i]}</text>`}
+  o+=`<line x1="${cx-r-12}" y1="${cy}" x2="${cx+r+12}" y2="${cy}" stroke="rgba(255,255,255,.5)"/>`;
+  if(cur){o+=`<text x="${Math.min(cx+r,W-46)}" y="${cy+18}" text-anchor="middle" fill="#d7e6f5" font-size="13">${mga?"עלות":"הנץ"} ${t(cur.a)}</text><text x="${Math.max(cx-r,46)}" y="${cy+18}" text-anchor="middle" fill="#d7e6f5" font-size="13">${mga?"צאה״כ":"שקיעה"} ${t(cur.b)}</text>`;
+    const now=Date.now();if(now>cur.a&&now<cur.b){const [sx,sy]=pt(1-(now-cur.a)/(cur.b-cur.a),r+2);o+=`<circle cx="${sx}" cy="${sy}" r="11" fill="#ffd35c" stroke="#fff" stroke-width="2"/>`}}
+  svg.innerHTML=o}
+const tog=tr=>{const d=tr.nextElementSibling,on=tr.getAttribute("aria-expanded")!=="true";tr.setAttribute("aria-expanded",on);d.hidden=!on};
+$("rows").addEventListener("click",e=>{const tr=e.target.closest("tr.r");if(tr)tog(tr)});
+$("rows").addEventListener("keydown",e=>{const tr=e.target.closest("tr.r");if(tr&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tog(tr)}});
+const ro=new ResizeObserver(draw);ro.observe($("fig"));
+sel.addEventListener("change",()=>{S.set("s7city",sel.value);render()});
+const addF=$("add"),openB=$("openAdd");
+const showAdd=on=>{addF.hidden=!on;openB.setAttribute("aria-expanded",on);$("pErr").textContent="";if(on)$("pName").focus()};
+openB.addEventListener("click",()=>showAdd(addF.hidden));
+$("cancelAdd").addEventListener("click",()=>showAdd(false));
+addF.addEventListener("submit",e=>{e.preventDefault();
+  const name=$("pName").value.trim(),co=parseCo($("pCo").value);
+  if(!name){$("pErr").textContent="כתבו שם למיקום";return}
+  if(!co){$("pErr").textContent="לא הצלחתי לקרוא קואורדינטות. הדביקו למשל: 32.8001, 35.1192";return}
+  mine.push({name,lat:co.lat,lon:co.lon});S.set("s7places",JSON.stringify(mine));S.set("s7city","u"+(mine.length-1));
+  $("pName").value="";$("pCo").value="";showAdd(false);fill();render()});
+$("mine").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const i=+b.dataset.del,cur=sel.value;
+  mine.splice(i,1);S.set("s7places",JSON.stringify(mine));
+  if(cur[0]==="u"){const j=+cur.slice(1);S.set("s7city",j===i?"c0":"u"+(j>i?j-1:j))}
+  fill();render()});
+render();setInterval(()=>{tick();draw()},30000);
+}
+</script>
+</body>
+</html>
